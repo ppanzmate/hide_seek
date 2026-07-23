@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Hide &amp; Seek Live Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  html, body { height: 100%; margin: 0; font-family: -apple-system, system-ui, sans-serif; }
+  #map { position: absolute; inset: 0; }
+
+  #topbar {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 1000;
+    background: rgba(20,20,20,0.85); color: #fff;
+    padding: 10px 14px; display: flex; align-items: center; gap: 10px;
+    font-size: 14px;
+  }
+  #topbar b { font-weight: 600; }
+  #topbar .spacer { flex: 1; }
+  #topbar button {
+    background: #2d7dfb; color: #fff; border: none; border-radius: 6px;
+    padding: 8px 12px; font-size: 13px; cursor: pointer;
+  }
+  #topbar button.danger { background: #e74c3c; }
+  #addZoneBtn.armed { background: #f5a623; color: #222; }
+
+  #roleScreen {
+    position: absolute; inset: 0; z-index: 2000;
+    background: rgba(10,10,10,0.92); color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; padding: 20px; text-align: center;
+  }
+  #roleScreen h1 { margin: 0 0 6px; font-size: 22px; }
+  #roleScreen p { margin: 0; opacity: 0.75; max-width: 320px; font-size: 14px; }
+  #roleScreen button {
+    width: 260px; padding: 14px; font-size: 16px; border: none; border-radius: 8px;
+    cursor: pointer; background: #2d7dfb; color: #fff;
+  }
+  #roleScreen button.secondary { background: #444; }
+  #pinBox { display: none; flex-direction: column; gap: 8px; align-items: center; }
+  #pinBox input {
+    width: 220px; padding: 12px; font-size: 18px; text-align: center;
+    border-radius: 8px; border: none; letter-spacing: 4px;
+  }
+  #pinError { color: #ff6b6b; font-size: 13px; min-height: 16px; }
+
+  #seekerPanel {
+    position: absolute; top: 58px; right: 0; bottom: 0; z-index: 1000;
+    width: 260px; max-width: 80vw; background: rgba(20,20,20,0.9); color: #fff;
+    overflow-y: auto; padding: 10px; display: none;
+  }
+  #seekerPanel.open { display: block; }
+  #seekerPanel h3 { margin: 4px 0 10px; font-size: 14px; opacity: 0.7; font-weight: 500; }
+  .zoneRow {
+    background: rgba(255,255,255,0.06); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .zoneRow .zoneTitle { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .zoneRow .zoneActions { display: flex; gap: 6px; }
+  .zoneRow button {
+    flex: 1; border: none; border-radius: 6px; padding: 6px; font-size: 12px; cursor: pointer;
+  }
+  .zoneRow .toggleBtn.open { background: #2ecc71; color: #063; }
+  .zoneRow .toggleBtn.closed { background: #e74c3c; color: #fff; }
+  .zoneRow .deleteBtn { background: #555; color: #fff; }
+
+  #hint {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 1000; background: rgba(20,20,20,0.85); color: #fff; padding: 8px 14px;
+    border-radius: 20px; font-size: 13px; display: none;
+  }
+
+  .zone-label {
+    background: transparent; border: none; box-shadow: none; color: #fff;
+    font-weight: 700; text-shadow: 0 0 4px #000, 0 0 4px #000;
+  }
+
+  #manualPanel {
+    position: absolute; bottom: 14px; left: 14px; z-index: 1000;
+    background: rgba(20,20,20,0.9); color: #fff; border-radius: 10px;
+    padding: 10px; font-size: 13px; display: none; width: 200px;
+  }
+  #manualPanel.open { display: block; }
+  #manualPanel label { display: block; opacity: 0.7; margin-bottom: 2px; }
+  #manualPanel input {
+    width: 100%; box-sizing: border-box; padding: 6px; margin-bottom: 6px;
+    border-radius: 6px; border: none; font-size: 13px;
+  }
+  #manualPanel .row { display: flex; gap: 6px; }
+  #manualPanel button {
+    flex: 1; border: none; border-radius: 6px; padding: 7px; font-size: 12px; cursor: pointer;
+  }
+  #manualPanel .setBtn { background: #2d7dfb; color: #fff; }
+  #manualPanel .resumeBtn { background: #555; color: #fff; }
+  #manualStatus { font-size: 11px; opacity: 0.7; margin-top: 6px; min-height: 14px; }
+  #manualToggleBtn { background: #444 !important; }
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<div id="topbar">
+  <b>Hide &amp; Seek</b>
+  <span id="playerCount">Players: 0</span>
+  <div class="spacer"></div>
+  <button id="manualToggleBtn">Set location manually</button>
+  <button id="addZoneBtn" style="display:none;">+ Add Zone</button>
+  <button id="seekerToggleBtn" style="display:none;">Zones</button>
+</div>
+
+<div id="seekerPanel">
+  <h3>Tap "+ Add Zone", then tap the map to place it. Drag a zone's slider to resize.</h3>
+  <div id="zoneList"></div>
+</div>
+
+<div id="manualPanel">
+  <label>Latitude</label>
+  <input id="manualLat" type="text" inputmode="decimal" placeholder="e.g. 13.7563" />
+  <label>Longitude</label>
+  <input id="manualLng" type="text" inputmode="decimal" placeholder="e.g. 100.5018" />
+  <div class="row">
+    <button class="setBtn" id="manualSetBtn">Set</button>
+    <button class="resumeBtn" id="manualResumeBtn">Use GPS</button>
+  </div>
+  <div id="manualStatus"></div>
+</div>
+
+<div id="hint"></div>
+
+<div id="roleScreen">
+  <h1>Hide &amp; Seek Live Map</h1>
+  <p>Share your location so the seeker can see zone counts, or claim the seeker role with the PIN to open and close zones.</p>
+  <button id="playBtn">I'm Playing / Hiding</button>
+  <button class="secondary" id="seekerBtn">I'm the Seeker</button>
+  <div id="pinBox">
+    <input id="pinInput" type="password" inputmode="numeric" placeholder="Seeker PIN" />
+    <button id="pinSubmit">Confirm</button>
+    <div id="pinError"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+
+  let isSeeker = false;
+  let selfMarker = null;
+  let lastSentAt = 0;
+  let manualOverride = false;
+
+  const zoneLayers = new Map(); // zoneId -> { circle, tooltip }
+
+  const map = L.map('map', { zoomControl: true }).setView([20, 0], 2);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 20,
+    attribution: '&copy; OpenStreetMap contributors',
+  }).addTo(map);
+
+  const roleScreen = document.getElementById('roleScreen');
+  const playBtn = document.getElementById('playBtn');
+  const seekerBtn = document.getElementById('seekerBtn');
+  const pinBox = document.getElementById('pinBox');
+  const pinInput = document.getElementById('pinInput');
+  const pinSubmit = document.getElementById('pinSubmit');
+  const pinError = document.getElementById('pinError');
+  const seekerToggleBtn = document.getElementById('seekerToggleBtn');
+  const seekerPanel = document.getElementById('seekerPanel');
+  const zoneList = document.getElementById('zoneList');
+  const hint = document.getElementById('hint');
+  const playerCountEl = document.getElementById('playerCount');
+  const manualToggleBtn = document.getElementById('manualToggleBtn');
+  const manualPanel = document.getElementById('manualPanel');
+  const manualLat = document.getElementById('manualLat');
+  const manualLng = document.getElementById('manualLng');
+  const manualSetBtn = document.getElementById('manualSetBtn');
+  const manualResumeBtn = document.getElementById('manualResumeBtn');
+  const manualStatus = document.getElementById('manualStatus');
+  const addZoneBtn = document.getElementById('addZoneBtn');
+
+  playBtn.addEventListener('click', () => {
+    roleScreen.style.display = 'none';
+    startLocationSharing();
+  });
+
+  seekerBtn.addEventListener('click', () => {
+    pinBox.style.display = 'flex';
+  });
+
+  pinSubmit.addEventListener('click', submitPin);
+  pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitPin(); });
+
+  function submitPin() {
+    const pin = pinInput.value.trim();
+    socket.emit('seeker:claim', pin, (res) => {
+      if (res && res.ok) {
+        isSeeker = true;
+        roleScreen.style.display = 'none';
+        seekerToggleBtn.style.display = 'inline-block';
+        addZoneBtn.style.display = 'inline-block';
+        hint.style.display = 'block';
+        hint.textContent = 'Tap "+ Add Zone" when you\'re ready to place one.';
+        startLocationSharing();
+      } else {
+        pinError.textContent = 'Wrong PIN, try again.';
+      }
+    });
+  }
+
+  seekerToggleBtn.addEventListener('click', () => {
+    seekerPanel.classList.toggle('open');
+  });
+
+  function applyLocation(lat, lng, { force = false } = {}) {
+    if (!selfMarker) {
+      selfMarker = L.circleMarker([lat, lng], {
+        radius: 8, color: '#2d7dfb', fillColor: '#2d7dfb', fillOpacity: 0.9,
+      }).addTo(map).bindTooltip('You', { permanent: false });
+      map.setView([lat, lng], 17);
+    } else {
+      selfMarker.setLatLng([lat, lng]);
+    }
+    const now = Date.now();
+    if (force || now - lastSentAt > 3000) {
+      lastSentAt = now;
+      socket.emit('location:update', { lat, lng });
+    }
+  }
+
+  function startLocationSharing() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.watchPosition(
+      (pos) => {
+        if (manualOverride) return;
+        applyLocation(pos.coords.latitude, pos.coords.longitude);
+      },
+      (err) => console.warn('geolocation error', err),
+      { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 }
+    );
+  }
+
+  manualToggleBtn.addEventListener('click', () => {
+    manualPanel.classList.toggle('open');
+  });
+
+  manualSetBtn.addEventListener('click', () => {
+    const lat = parseFloat(manualLat.value);
+    const lng = parseFloat(manualLng.value);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      manualStatus.textContent = 'Enter valid lat/lng numbers.';
+      return;
+    }
+    manualOverride = true;
+    applyLocation(lat, lng, { force: true });
+    manualStatus.textContent = 'Using manual location.';
+  });
+
+  manualResumeBtn.addEventListener('click', () => {
+    manualOverride = false;
+    manualStatus.textContent = 'Resumed device GPS.';
+  });
+
+  const DEFAULT_ZONE_RADIUS = 30;
+  let armedToCreateZone = false;
+
+  addZoneBtn.addEventListener('click', () => {
+    armedToCreateZone = true;
+    addZoneBtn.classList.add('armed');
+    hint.textContent = 'Now tap the map where you want the zone.';
+  });
+
+  map.on('click', (e) => {
+    if (!isSeeker || !armedToCreateZone) return;
+    socket.emit('zone:create', { lat: e.latlng.lat, lng: e.latlng.lng, radius: DEFAULT_ZONE_RADIUS });
+    seekerPanel.classList.add('open');
+    armedToCreateZone = false;
+    addZoneBtn.classList.remove('armed');
+    hint.textContent = 'Tap "+ Add Zone" when you\'re ready to place another.';
+  });
+
+  function renderZone(zone) {
+    let entry = zoneLayers.get(zone.id);
+    const color = zone.open ? '#2ecc71' : '#e74c3c';
+    if (!entry) {
+      const circle = L.circle([zone.lat, zone.lng], {
+        radius: zone.radius, color, fillColor: color, fillOpacity: 0.2, weight: 2,
+      }).addTo(map);
+      circle.bindTooltip(String(zone.count), { permanent: true, direction: 'center', className: 'zone-label' });
+      entry = { circle };
+      zoneLayers.set(zone.id, entry);
+    } else {
+      entry.circle.setStyle({ color, fillColor: color });
+      entry.circle.setTooltipContent(String(zone.count));
+      entry.circle.setRadius(zone.radius);
+    }
+  }
+
+  const zoneRows = new Map(); // zoneId -> { row, radiusLabel, countLabel, slider, toggleBtn }
+
+  function buildZoneRow(zone) {
+    const row = document.createElement('div');
+    row.className = 'zoneRow';
+
+    const title = document.createElement('div');
+    title.className = 'zoneTitle';
+    const radiusLabel = document.createElement('span');
+    const countLabel = document.createElement('span');
+    title.appendChild(radiusLabel);
+    title.appendChild(countLabel);
+
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '10';
+    slider.max = '300';
+    slider.step = '5';
+    slider.style.width = '100%';
+    slider.style.marginBottom = '6px';
+    slider.addEventListener('input', () => {
+      radiusLabel.textContent = `${slider.value}m zone`;
+    });
+    slider.addEventListener('change', () => {
+      socket.emit('zone:resize', { zoneId: zone.id, radius: Number(slider.value) });
+    });
+
+    const actions = document.createElement('div');
+    actions.className = 'zoneActions';
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.addEventListener('click', () => socket.emit('zone:toggle', zone.id));
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'deleteBtn';
+    deleteBtn.textContent = 'Delete';
+    deleteBtn.addEventListener('click', () => socket.emit('zone:delete', zone.id));
+
+    actions.appendChild(toggleBtn);
+    actions.appendChild(deleteBtn);
+    row.appendChild(title);
+    row.appendChild(slider);
+    row.appendChild(actions);
+    zoneList.appendChild(row);
+
+    return { row, radiusLabel, countLabel, slider, toggleBtn };
+  }
+
+  function renderZoneList(zones) {
+    const seenIds = new Set(zones.map((z) => z.id));
+    for (const [id, entry] of zoneRows.entries()) {
+      if (!seenIds.has(id)) {
+        entry.row.remove();
+        zoneRows.delete(id);
+      }
+    }
+
+    zones.forEach((zone) => {
+      let entry = zoneRows.get(zone.id);
+      if (!entry) {
+        entry = buildZoneRow(zone);
+        zoneRows.set(zone.id, entry);
+      }
+      entry.radiusLabel.textContent = `${Math.round(zone.radius)}m zone`;
+      entry.countLabel.textContent = `${zone.count} here`;
+      entry.toggleBtn.className = 'toggleBtn ' + (zone.open ? 'open' : 'closed');
+      entry.toggleBtn.textContent = zone.open ? 'Open' : 'Closed';
+      if (document.activeElement !== entry.slider) {
+        entry.slider.value = String(Math.round(zone.radius));
+      }
+    });
+  }
+
+  socket.on('state', ({ zones, totalPlayers }) => {
+    playerCountEl.textContent = `Players: ${totalPlayers}`;
+
+    const seenIds = new Set(zones.map((z) => z.id));
+    for (const [id, entry] of zoneLayers.entries()) {
+      if (!seenIds.has(id)) {
+        map.removeLayer(entry.circle);
+        zoneLayers.delete(id);
+      }
+    }
+    zones.forEach(renderZone);
+    if (isSeeker) renderZoneList(zones);
+  });
+</script>
+</body>
+</html>

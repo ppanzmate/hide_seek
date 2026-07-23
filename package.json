@@ -1,0 +1,14 @@
+{
+  "name": "hide-and-seek-map",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Live shared map for real-life hide and seek: seeker closes zones, everyone sees zone status and counts in real time.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}
