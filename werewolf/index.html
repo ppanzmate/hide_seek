@@ -652,6 +652,13 @@ const ROLES = [
     gmhint: 'ถ้าทันเนอร์ถูกแขวนคอ เกมจบทันที ทันเนอร์ชนะคนเดียว'
   },
   {
+    id: 'madman', th: 'คนบ้าอยากตาย', en: 'Madman', team: 'solo', pack: 'other',
+    order: null, night: null,
+    tag: 'ชนะคนเดียวถ้าตาย ไม่ว่าจะตายแบบไหน',
+    desc: 'สติไม่อยู่กับตัวแล้ว มีเป้าหมายเดียวคืออยากตาย ชนะทันทีคนเดียวเมื่อตาย ไม่ว่าจะถูกหมู่บ้านโหวตแขวนคอหรือถูกฆ่าตอนกลางคืนก็ได้หมด ต่างจากทันเนอร์ที่ต้องถูกแขวนคอเท่านั้น วิธีเล่นคือทำตัวให้น่าสงสัยที่สุดจนมีใครสักคนอยากกำจัด แต่ถ้ารอดจนจบเกมถือว่าแพ้',
+    gmhint: 'ถ้าคนบ้าอยากตายตายเมื่อไหร่ เกมจบทันที เขาชนะคนเดียว แอปจะประกาศให้เอง'
+  },
+  {
     id: 'cultleader', th: 'หัวหน้าลัทธิ', en: 'Cult Leader', team: 'solo', pack: 'deluxe', killer: true,
     order: 17, night: 'every',
     tag: 'ชวนคนเข้าลัทธิคืนละคน ชนะเมื่อทุกคนเข้าลัทธิ',
@@ -1458,6 +1465,8 @@ function deathFollowUps(deadIds) {
 /* ════════════════ เงื่อนไขชนะ ════════════════ */
 function checkWin() {
   const living = alive();
+  const madman = s.players.find(p => p.role === 'madman' && !p.alive);
+  if (madman) return setWin('solo', 'คนบ้าอยากตายชนะ', madman.name + ' เป็นคนบ้าอยากตาย และได้ตายสมใจแล้ว — ' + (madman.deathReason || 'ตายแล้ว'));
   const wolves = living.filter(isWolfNow);
   const lovers = s.memory.lovers || [];
   if (lovers.length === 2 && living.length === 2 && living.every(p => lovers.includes(p.id))) {
