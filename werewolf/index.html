@@ -1795,12 +1795,17 @@ function viewDeal() {
   };
 }
 
-function assignSheet(pid) {
+function assignSheet(pid, showAll) {
   const p = P(pid);
   const left = remainingCards();
-  const options = ROLES.filter(r => countOf(r.id) && (left[r.id] > 0 || p.role === r.id));
+  const inPlay = ROLES.filter(r => countOf(r.id) && (left[r.id] > 0 || p.role === r.id));
+  const options = showAll || !inPlay.length ? ROLES : inPlay;
   openSheet('การ์ดของ ' + p.name, `
-    <p class="tiny muted">แสดงเฉพาะใบที่ใส่ไว้ในเกมนี้และยังไม่ถูกจับจอง</p>
+    <div style="display:flex;align-items:center;gap:8px">
+      <p class="tiny muted" style="flex:1;margin:0">${options === ROLES ? 'แสดงการ์ดทั้งหมด ' + ROLES.length + ' ใบ' : 'แสดงเฉพาะใบที่ใส่ไว้และยังไม่ถูกจับจอง'}</p>
+      <button class="btn btn-sm btn-quiet" id="toggleAllRoles">${options === ROLES ? 'เฉพาะใบในเกม' : 'ดูทั้งหมด'}</button>
+    </div>
+    <input type="text" id="assignSearch" placeholder="ค้นหาการ์ด" />
     <div style="display:flex;flex-direction:column;gap:8px">
       ${options.map(r => `
         <button class="rolecard ${r.team}" data-setrole="${r.id}" style="text-align:left;cursor:pointer;${p.role === r.id ? 'border-color:var(--lantern)' : ''}">
@@ -1810,6 +1815,15 @@ function assignSheet(pid) {
         </button>`).join('') || '<p class="lede">ใบในเกมนี้ถูกจับจองครบแล้ว กลับไปเพิ่มการ์ดได้ที่ขั้นที่ 2</p>'}
       ${p.role ? '<button class="btn btn-sm btn-quiet" data-setrole="">ล้างการ์ดของคนนี้</button>' : ''}
     </div>`, () => {
+    $('#toggleAllRoles').onclick = () => assignSheet(pid, options !== ROLES);
+    const q = $('#assignSearch');
+    q.addEventListener('input', () => {
+      const t = q.value.trim().toLowerCase();
+      document.querySelectorAll('[data-setrole]').forEach(el => {
+        const r = role(el.dataset.setrole);
+        el.hidden = !!(t && el.dataset.setrole && !(r.th + r.en + r.tag).toLowerCase().includes(t));
+      });
+    });
     document.querySelectorAll('[data-setrole]').forEach(b => b.onclick = () => {
       p.role = b.dataset.setrole || null;
       closeSheet();
@@ -1830,11 +1844,11 @@ function viewNight() {
   const last = s.step === steps.length - 1;
 
   const acts = (step.act || []).map(a => actHtml(a)).join('');
-  const ready = (step.act || []).every(a => {
-    if (a.optional || a.yesno) return true;
+  const missing = (step.act || []).filter(a => {
+    if (a.optional || a.yesno) return false;
     const v = s.actions[a.key];
-    if (a.count) return Array.isArray(v) && v.length === a.count;
-    return !!v;
+    if (a.count) return !(Array.isArray(v) && v.length === a.count);
+    return !v;
   });
 
   return {
@@ -1855,13 +1869,19 @@ function viewNight() {
         ${step.desc ? `<details><summary class="tiny muted" style="cursor:pointer">อ่านความสามารถเต็ม ๆ ของ${esc(step.title)}</summary>
           <p class="tiny" style="color:#cfd4dd;margin-top:8px">${esc(step.desc)}</p></details>` : ''}
       </div>
-      ${acts}`,
-    dock: `<button class="btn btn-quiet" id="nBack" ${s.step ? '' : 'disabled'}>ย้อน</button>
-           <button class="btn btn-primary" id="nNext" ${ready ? '' : 'disabled'}>${last ? 'สรุปกลางคืน' : 'ถัดไป'}</button>`,
+      ${acts}
+      ${missing.length ? `<div class="whisper"><b>i</b><span>ยังไม่ได้เลือก${esc(missing.map(a => a.label).join(' และ '))} — ถ้าคนไม่พอหรืออยากข้ามขั้นนี้ กด${last ? 'สรุปกลางคืน' : 'ถัดไป'}ได้เลย</span></div>` : ''}`,
+    dock: `<button class="btn btn-quiet" id="nBack">ย้อน</button>
+           <button class="btn btn-primary" id="nNext">${last ? 'สรุปกลางคืน' : 'ถัดไป'}</button>`,
     wire() {
       wireActions();
       document.querySelectorAll('[data-info]').forEach(b => b.onclick = () => openCodex(b.dataset.info));
-      $('#nBack').onclick = () => { s.step--; render(); };
+      $('#nBack').onclick = () => {
+        if (s.step > 0) s.step--;
+        else if (s.day > 0) { s.screen = 'day'; s.night = s.day; }
+        else s.screen = 'deal';
+        render();
+      };
       $('#nNext').onclick = () => {
         if (last) { s.pending = computeNight(); s.screen = 'summary'; render(); }
         else { s.step++; render(); }
