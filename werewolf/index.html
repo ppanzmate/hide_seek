@@ -1,0 +1,1854 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>ราตรีมนุษย์หมาป่า</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Trirong:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" />
+<style>
+  /* ── โลกของหน้านี้คือหมู่บ้านตอนกลางคืน: จอมืดตลอด ไม่สลับธีม
+     เพราะ GM ถือจออยู่กลางวงในที่มืด จอสว่างจะแสบตาและส่องหน้าตัวเอง ── */
+  :root {
+    --ink: #0d1017;
+    --ink-soft: #11151d;
+    --panel: #151a24;
+    --panel-2: #1c2330;
+    --line: #27313f;
+    --line-soft: #1e2733;
+    --text: #ece9e0;
+    --dim: #97a1b3;
+    --faint: #667489;
+    --lantern: #e2a03f;
+    --lantern-dim: rgba(226, 160, 63, 0.13);
+    --blood: #d15046;
+    --blood-dim: rgba(209, 80, 70, 0.14);
+    --sage: #6fae8c;
+    --sage-dim: rgba(111, 174, 140, 0.14);
+    --iris: #9a86d4;
+    --iris-dim: rgba(154, 134, 212, 0.14);
+    --r-sm: 8px;
+    --r: 13px;
+    --r-lg: 18px;
+    --sans: "IBM Plex Sans Thai", -apple-system, "Segoe UI", sans-serif;
+    --serif: "Trirong", Georgia, serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--lantern); outline-offset: 2px; }
+
+  /* ── โครง ── */
+  .app {
+    max-width: 560px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-inline: 16px;
+    position: relative;
+  }
+  /* แสงบนหัวจอบอกเฟสทันทีโดยไม่ต้องอ่าน: เย็น = กลางคืน, อุ่น = กลางวัน */
+  .sky {
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 320px;
+    pointer-events: none;
+    z-index: 0;
+    background: radial-gradient(120% 100% at 50% -30%, rgba(120, 150, 210, 0.16), transparent 65%);
+    transition: background 600ms ease;
+  }
+  .sky.is-day { background: radial-gradient(120% 100% at 50% -30%, rgba(226, 160, 63, 0.16), transparent 65%); }
+  .sky.is-over { background: radial-gradient(120% 100% at 50% -30%, rgba(209, 80, 70, 0.16), transparent 65%); }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-block: 12px 10px;
+    background: linear-gradient(to bottom, var(--ink) 72%, rgba(13, 16, 23, 0));
+  }
+  .brand {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: 0.01em;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .brand .moon { color: var(--lantern); }
+  @media (max-width: 380px) {
+    .brand { font-size: 15px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .chip { font-size: 11.5px; padding: 4px 8px; }
+    .card { padding: 14px; }
+    .script { font-size: 17.5px; }
+    .clock { font-size: 40px; }
+  }
+  .topbar .spacer { flex: 1; }
+
+  .stage {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-block: 4px 24px;
+  }
+
+  .dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    gap: 8px;
+    padding-block: 12px 18px;
+    background: linear-gradient(to top, var(--ink) 62%, rgba(13, 16, 23, 0));
+  }
+  .dock .btn { flex: 1; }
+
+  /* ── ปุ่ม ── */
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--text);
+    border-radius: var(--r);
+    padding: 12px 16px;
+    font-weight: 500;
+    font-size: 15px;
+    line-height: 1.3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 90ms ease, border-color 160ms ease, background 160ms ease;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn[disabled] { opacity: 0.38; pointer-events: none; }
+  .btn-primary {
+    background: var(--lantern);
+    border-color: var(--lantern);
+    color: #22180a;
+    font-weight: 600;
+    padding-block: 14px;
+  }
+  .btn-danger { background: var(--blood-dim); border-color: rgba(209, 80, 70, 0.42); color: #f0a49d; }
+  .btn-quiet { background: transparent; border-color: var(--line); color: var(--dim); }
+  .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: var(--r-sm); }
+  .btn-icon { padding: 9px 11px; border-radius: var(--r-sm); background: transparent; color: var(--dim); }
+  .btn-icon:hover { color: var(--text); border-color: var(--lantern); }
+
+  /* ── การ์ด ── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-lg);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card > h2, .card > h3 { margin: 0; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    font-weight: 600;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h3 { font-size: 15px; font-weight: 600; margin: 0; }
+  p { margin: 0; }
+  .lede { color: var(--dim); font-size: 14px; }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-family: var(--mono);
+    font-weight: 500;
+  }
+
+  /* บทพูดของ GM — หัวใจของแอป อ่านออกเสียงได้เลย */
+  .script {
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.75;
+    color: #f6efdf;
+    background: var(--lantern-dim);
+    border-left: 3px solid var(--lantern);
+    border-radius: 0 var(--r) var(--r) 0;
+    padding: 14px 16px;
+    text-wrap: pretty;
+  }
+  .whisper { font-size: 13.5px; color: var(--dim); display: flex; gap: 8px; }
+  .whisper b { color: var(--lantern); font-weight: 600; flex: none; }
+
+  /* ── ชิปสถานะ ── */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--dim);
+    background: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .chip b { font-family: var(--mono); color: var(--text); font-weight: 600; }
+  .chip.wolf { color: #f0a49d; border-color: rgba(209, 80, 70, 0.4); background: var(--blood-dim); }
+  .chip.village { color: #9ad1b6; border-color: rgba(111, 174, 140, 0.4); background: var(--sage-dim); }
+  .chip.solo { color: #c3b4f0; border-color: rgba(154, 134, 212, 0.4); background: var(--iris-dim); }
+  .chip.lantern { color: #f0c684; border-color: rgba(226, 160, 63, 0.4); background: var(--lantern-dim); }
+  .chiprow { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* ── ตารางผู้เล่น ── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
+    gap: 8px;
+  }
+  .pchip {
+    text-align: left;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    border-radius: var(--r);
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 58px;
+  }
+  .pchip .pname { font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
+  .pchip .pmeta { font-size: 11.5px; color: var(--faint); font-family: var(--mono); }
+  .pchip.dead { opacity: 0.42; }
+  .pchip.dead .pname { text-decoration: line-through; }
+  .pchip.sel { border-color: var(--lantern); background: var(--lantern-dim); }
+  .pchip.sel .pmeta { color: var(--lantern); }
+  .pchip.wolfrole { border-left: 3px solid var(--blood); }
+  .pchip.villagerole { border-left: 3px solid var(--sage); }
+  .pchip.solorole { border-left: 3px solid var(--iris); }
+
+  /* ── ฟอร์ม ── */
+  textarea, input[type="text"], input[type="number"] {
+    width: 100%;
+    background: var(--ink-soft);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 11px 12px;
+    resize: vertical;
+  }
+  textarea { min-height: 132px; line-height: 1.8; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--dim); }
+
+  /* ── แถวเลือกโรล ── */
+  .rolerow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .rolerow:last-child { border-bottom: 0; }
+  .rolerow .rinfo { flex: 1; min-width: 0; }
+  .rolerow .rname { font-weight: 500; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .rolerow .ren { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+  .rolerow .rtag { font-size: 13px; color: var(--dim); line-height: 1.5; }
+  .stepper { display: flex; align-items: center; gap: 2px; flex: none; }
+  .stepper button {
+    width: 34px; height: 34px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    border-radius: var(--r-sm);
+    font-size: 17px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+  }
+  .stepper .n {
+    min-width: 30px;
+    text-align: center;
+    font-family: var(--mono);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .stepper .n.zero { color: var(--faint); }
+  .teamhead {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .teamhead .bar { width: 22px; height: 3px; border-radius: 2px; }
+
+  /* ── มิเตอร์สมดุล ── */
+  .meter { height: 8px; border-radius: 4px; background: var(--line-soft); overflow: hidden; display: flex; }
+  .meter i { display: block; height: 100%; }
+
+  /* ── ขั้นตอนกลางคืน ── */
+  .stepnum {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--lantern);
+    letter-spacing: 0.08em;
+  }
+  .trail { display: flex; gap: 4px; align-items: center; }
+  .trail i { height: 3px; flex: 1; border-radius: 2px; background: var(--line); }
+  .trail i.done { background: var(--faint); }
+  .trail i.now { background: var(--lantern); }
+
+  .result {
+    background: var(--panel-2);
+    border: 1px dashed var(--line);
+    border-radius: var(--r);
+    padding: 12px 14px;
+    font-size: 15px;
+  }
+  .result .big { font-family: var(--serif); font-size: 20px; display: block; margin-top: 2px; }
+  .result.yes .big { color: #f0a49d; }
+  .result.no .big { color: #9ad1b6; }
+
+  /* ── รายการสรุป/เตือนความจำ ── */
+  .row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 12px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r);
+    background: var(--panel-2);
+  }
+  .row .rmain { flex: 1; min-width: 0; }
+  .row .rsub { font-size: 13px; color: var(--dim); }
+  .row.kill { border-color: rgba(209, 80, 70, 0.35); }
+  .row.safe { border-color: rgba(111, 174, 140, 0.3); }
+  .toggle {
+    flex: none;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--ink-soft);
+    padding: 6px 12px;
+    font-size: 12.5px;
+    color: var(--dim);
+  }
+  .toggle.on { background: var(--blood-dim); border-color: rgba(209, 80, 70, 0.45); color: #f0a49d; }
+  .toggle.off { background: var(--sage-dim); border-color: rgba(111, 174, 140, 0.4); color: #9ad1b6; }
+
+  /* ── นาฬิกา ── */
+  .clock {
+    font-family: var(--mono);
+    font-size: 46px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+  .clock.low { color: var(--blood); }
+
+  /* ── โหวต ── */
+  .vote {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .vote:last-of-type { border-bottom: 0; }
+  .vote .vname { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .vote .vbar { flex: none; width: 84px; height: 6px; border-radius: 3px; background: var(--line-soft); overflow: hidden; }
+  .vote .vbar i { display: block; height: 100%; background: var(--lantern); }
+  .vote .vn { font-family: var(--mono); font-weight: 600; min-width: 18px; text-align: right; font-variant-numeric: tabular-nums; }
+  .vote.lead .vn { color: var(--lantern); }
+
+  /* ── แผ่นซ้อน (คู่มือโรล / ข้อมูลผู้เล่น) ── */
+  .sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(6, 8, 12, 0.72);
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    padding: 0;
+  }
+  .sheet[hidden] { display: none !important; }
+  .sheet-inner {
+    width: 100%;
+    max-width: 560px;
+    max-height: 92dvh;
+    background: var(--ink-soft);
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    display: flex;
+    flex-direction: column;
+    animation: rise 220ms ease-out;
+  }
+  @keyframes rise { from { transform: translateY(14px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .sheet-inner { animation: none; } .btn { transition: none; } }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .sheet-body { overflow-y: auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+
+  .rolecard {
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r);
+    background: var(--panel);
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .rolecard.wolf { border-left: 3px solid var(--blood); }
+  .rolecard.village { border-left: 3px solid var(--sage); }
+  .rolecard.solo { border-left: 3px solid var(--iris); }
+  .roleen { font-family: var(--mono); font-size: 12px; color: var(--faint); font-weight: 400; }
+  .rolecard h4 { margin: 0; font-family: var(--serif); font-size: 18px; font-weight: 600; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .rolecard .desc { font-size: 14px; color: #cfd4dd; }
+
+  /* ── หน้าจอแจกโรล ── */
+  .reveal {
+    min-height: 260px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 22px 18px;
+  }
+  .reveal .rolename { font-family: var(--serif); font-size: 30px; font-weight: 600; line-height: 1.25; }
+  .reveal .roleen { font-family: var(--mono); font-size: 12px; color: var(--faint); }
+  .holdbtn {
+    width: 100%;
+    padding: 26px 16px;
+    border-radius: var(--r-lg);
+    border: 1px dashed var(--line);
+    background: var(--panel);
+    color: var(--dim);
+    font-size: 15px;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  .holdbtn.armed { border-style: solid; border-color: var(--lantern); color: var(--lantern); }
+
+  .banner {
+    border-radius: var(--r-lg);
+    padding: 20px 18px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .banner .who { font-family: var(--serif); font-size: 28px; font-weight: 600; }
+  .banner.wolf { background: var(--blood-dim); border: 1px solid rgba(209, 80, 70, 0.45); }
+  .banner.village { background: var(--sage-dim); border: 1px solid rgba(111, 174, 140, 0.45); }
+  .banner.solo { background: var(--iris-dim); border: 1px solid rgba(154, 134, 212, 0.45); }
+
+  .log { display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+  .log .entry { display: flex; gap: 10px; color: var(--dim); }
+  .log .entry .when { font-family: var(--mono); font-size: 11.5px; color: var(--faint); flex: none; width: 62px; padding-top: 2px; }
+
+  .split { display: flex; gap: 8px; flex-wrap: wrap; }
+  .split > * { flex: 1; min-width: 120px; }
+  .hr { height: 1px; background: var(--line-soft); border: 0; margin: 2px 0; }
+  .center { text-align: center; }
+  .muted { color: var(--dim); }
+  .tiny { font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="sky" id="sky"></div>
+<div class="app">
+  <header class="topbar">
+    <h1 class="brand"><span class="moon">☾</span> ราตรีมนุษย์หมาป่า</h1>
+    <span class="spacer"></span>
+    <span class="chip" id="phaseChip">ตั้งค่า</span>
+    <button class="btn btn-icon" id="codexBtn" title="คู่มือโรล" aria-label="คู่มือโรล">📖</button>
+    <button class="btn btn-icon" id="menuBtn" title="เมนู" aria-label="เมนู">⋯</button>
+  </header>
+
+  <main class="stage" id="stage"></main>
+  <div class="dock" id="dock"></div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-inner">
+    <div class="sheet-head">
+      <h2 id="sheetTitle" style="flex:1">คู่มือโรล</h2>
+      <button class="btn btn-sm btn-quiet" id="sheetClose">ปิด</button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════
+   ราตรีมนุษย์หมาป่า — กระดานผู้นำเกม (Werewolf Deluxe GM console)
+   ใช้บนเครื่องเดียว: GM ถือจอ ไล่ลำดับกลางคืน อ่านบทพูด บันทึกผล
+   ──────────────────────────────────────────────────────────────────
+   แก้รายชื่อ/คำอธิบายโรลได้ที่ ROLES ด้านล่างนี้ที่เดียว
+   order  = ลำดับการปลุกตอนกลางคืน (null = ไม่ตื่นกลางคืน)
+   night  = 'every' ทุกคืน | 'first' คืนแรก | 'third' คืนที่สาม | 'once' ครั้งเดียวทั้งเกม
+   ═══════════════════════════════════════════════════════════════════ */
+
+const ROLES = [
+  /* ───────────── ทีมหมาป่า ───────────── */
+  {
+    id: 'werewolf', th: 'หมาป่า', en: 'Werewolf', team: 'wolf', isWolf: true,
+    order: 20, night: 'every',
+    tag: 'ทุกคืนรวมฝูงเลือกกินคน 1 คน',
+    desc: 'กลางคืนหมาป่าทุกตัวลืมตาพร้อมกัน มองหน้ากันจนรู้ว่าใครเป็นพวกเดียวกัน แล้วชี้เลือกเหยื่อ 1 คนแบบไม่ส่งเสียง กลางวันต้องเนียนเป็นชาวบ้านและปั่นให้หมู่บ้านแขวนคอคนบริสุทธิ์ ทีมหมาป่าชนะเมื่อหมาป่าที่เหลือมีจำนวนเท่ากับหรือมากกว่าคนอื่นที่ยังไม่ตาย',
+    script: '“หมาป่าลืมตา… มองหน้ากันให้ครบทุกตัว แล้วชี้เหยื่อของคืนนี้พร้อมกัน”',
+    gmhint: 'ให้ชี้พร้อมกัน ถ้าชี้ไม่ตรงกันให้ชี้ใหม่จนเอกฉันท์ อย่าให้กระซิบ',
+    act: [{ key: 'wolfKill', label: 'เหยื่อของหมาป่า', optional: true }]
+  },
+  {
+    id: 'wolfcub', th: 'ลูกหมาป่า', en: 'Wolf Cub', team: 'wolf', isWolf: true,
+    order: null, night: null, withWolves: true,
+    tag: 'ตายเมื่อไหร่ คืนถัดไปฝูงกินได้ 2 คน',
+    desc: 'เป็นหมาป่าเต็มตัว ตื่นและเลือกเหยื่อพร้อมฝูง แต่ถ้าลูกหมาป่าถูกฆ่าหรือถูกแขวนคอ ฝูงจะแค้นจัด คืนถัดไปหมาป่ากินได้ 2 คน',
+    ondeath: 'คืนถัดไปฝูงหมาป่ากินได้ 2 คน'
+  },
+  {
+    id: 'alphawolf', th: 'จ่าฝูง', en: 'Alpha Wolf', team: 'wolf', isWolf: true,
+    order: null, night: null, withWolves: true, variant: true,
+    tag: 'เปลี่ยนชาวบ้านเป็นหมาป่าได้ 1 ครั้ง',
+    desc: 'ตื่นพร้อมฝูง หลังคืนแรก ฝูงอาจเลือกให้จ่าฝูงใช้พลังแทนการกิน 1 ครั้งต่อเกม คือเปลี่ยนผู้เล่น 1 คนให้กลายเป็นหมาป่าและเข้าทีมหมาป่าทันที คืนนั้นจะไม่มีใครตาย',
+    gmhint: 'ถ้าฝูงใช้พลังจ่าฝูง คืนนั้นข้ามการกิน แล้วแตะไหล่คนที่ถูกเปลี่ยนให้ลืมตาไปดูฝูง'
+  },
+  {
+    id: 'dreamwolf', th: 'หมาป่าฝันร้าย', en: 'Dream Wolf', team: 'wolf', isWolf: true,
+    order: null, night: null, withWolves: true,
+    tag: 'คืนแรกไม่ลืมตา ฝูงเห็นแต่มันไม่เห็นฝูง',
+    desc: 'คืนแรกหมาป่าฝันร้ายหลับต่อ ฝูงจะเห็นหน้ามัน (ให้ GM ชี้ให้ฝูงดู) แต่มันยังไม่รู้ว่าใครเป็นพวก ตั้งแต่คืนที่สองเป็นต้นไปจึงตื่นและกินพร้อมฝูงตามปกติ',
+    gmhint: 'คืนแรก ตอนหมาป่าลืมตา ให้ชี้ตัวหมาป่าฝันร้ายที่ยังหลับอยู่ให้ฝูงเห็น'
+  },
+  {
+    id: 'lonewolf', th: 'หมาป่าโดดเดี่ยว', en: 'Lone Wolf', team: 'wolf', isWolf: true,
+    order: null, night: null, withWolves: true,
+    tag: 'อยู่กับฝูง แต่ชนะคนเดียวเท่านั้น',
+    desc: 'ตื่นและกินพร้อมฝูง ฝูงนับมันเป็นพวก แต่มันชนะก็ต่อเมื่อเป็นผู้รอดชีวิตคนสุดท้ายเพียงคนเดียว จึงต้องแอบเก็บพวกเดียวกันด้วย'
+  },
+  {
+    id: 'minion', th: 'สมุน', en: 'Minion', team: 'wolf', isWolf: false,
+    order: 21, night: 'first',
+    tag: 'รู้ว่าใครเป็นหมาป่า แต่ตรวจแล้วเป็นชาวบ้าน',
+    desc: 'คืนแรกสมุนลืมตาเห็นหน้าหมาป่าทั้งฝูง แต่หมาป่าไม่รู้ว่าใครเป็นสมุน ผู้หยั่งรู้ตรวจสมุนจะได้ผลว่า “ไม่ใช่หมาป่า” สมุนไม่ได้ตื่นกินกับฝูง และชนะพร้อมทีมหมาป่า',
+    script: '“สมุนลืมตา… หมาป่ายกหัวแม่มือขึ้นให้สมุนเห็นหน้าโดยยังหลับตาอยู่”',
+    gmhint: 'สมุนยังนับเป็นทีมหมาป่าตอนเช็กเงื่อนไขชนะ แต่ไม่นับเป็นหมาป่าตอนเช็กว่าหมู่บ้านชนะ'
+  },
+  {
+    id: 'sorceress', th: 'หญิงมนตร์ดำ', en: 'Sorceress', team: 'wolf', isWolf: false,
+    order: 15, night: 'every',
+    tag: 'ทุกคืนตรวจว่าใครคือผู้หยั่งรู้',
+    desc: 'อยู่ทีมหมาป่าแต่ไม่ใช่หมาป่า ทุกคืนชี้ผู้เล่น 1 คน GM จะบอกว่าคนนั้นเป็นผู้หยั่งรู้หรือไม่ ถ้าเจอ หน้าที่คือหาทางบอกใบ้ให้ฝูงหมาป่ากินผู้หยั่งรู้ ผู้หยั่งรู้ตรวจหญิงมนตร์ดำแล้วได้ผลว่า “ไม่ใช่หมาป่า”',
+    script: '“หญิงมนตร์ดำลืมตา… ชี้คนที่สงสัยว่าเป็นผู้หยั่งรู้”',
+    act: [{ key: 'sorceress', label: 'คนที่ตรวจ', reveal: p => isRole(p, 'seer') ? { text: 'คนนี้คือผู้หยั่งรู้', yes: true } : { text: 'ไม่ใช่ผู้หยั่งรู้', yes: false } }]
+  },
+
+  /* ───────────── ฝ่ายอิสระ ───────────── */
+  {
+    id: 'tanner', th: 'ทันเนอร์', en: 'Tanner', team: 'solo',
+    order: null, night: null,
+    tag: 'ชนะคนเดียวถ้าถูกแขวนคอ',
+    desc: 'เบื่อชีวิตจนอยากตาย ชนะทันทีคนเดียวถ้าถูกหมู่บ้านโหวตแขวนคอ ถ้าตายด้วยวิธีอื่น (เช่นถูกหมาป่ากิน) ถือว่าแพ้ เป้าหมายคือทำตัวน่าสงสัยให้คนอื่นเชื่อว่าเป็นหมาป่า',
+    gmhint: 'ถ้าทันเนอร์ถูกแขวนคอ เกมจบทันที ทันเนอร์ชนะคนเดียว'
+  },
+  {
+    id: 'cultleader', th: 'หัวหน้าลัทธิ', en: 'Cult Leader', team: 'solo',
+    order: 17, night: 'every',
+    tag: 'ทุกคืนชวนคนเข้าลัทธิ ชนะเมื่อทุกคนที่เหลืออยู่ในลัทธิ',
+    desc: 'ทุกคืนชี้ผู้เล่น 1 คนเพื่อชวนเข้าลัทธิ คนนั้นจะถูกแตะไหล่ให้รู้ว่าตอนนี้อยู่ในลัทธิแล้ว แต่ไม่รู้ว่าใครเป็นหัวหน้า และยังเล่นตามโรลเดิมของตัวเอง หัวหน้าลัทธิชนะเมื่อผู้เล่นที่ยังมีชีวิตทุกคนอยู่ในลัทธิ',
+    script: '“หัวหน้าลัทธิลืมตา… ชี้คนที่จะชวนเข้าลัทธิคืนนี้”',
+    gmhint: 'หลังหัวหน้าลัทธิหลับตา ให้แตะไหล่คนที่ถูกเลือกเพื่อบอกว่าเข้าลัทธิแล้ว',
+    act: [{ key: 'cult', label: 'คนที่ชวนเข้าลัทธิ', tagPlayer: 'ลัทธิ' }]
+  },
+  {
+    id: 'hoodlum', th: 'อันธพาล', en: 'Hoodlum', team: 'solo',
+    order: 45, night: 'first',
+    tag: 'ชนะถ้าเป้าหมาย 2 คนตาย และตัวเองรอด',
+    desc: 'คืนแรกเลือกผู้เล่น 2 คนเป็นเป้าหมาย ชนะคนเดียวเมื่อจบเกมถ้าทั้งสองคนนั้นตายแล้วและอันธพาลยังมีชีวิตอยู่ ถ้าตัวเองตายก่อนถือว่าแพ้',
+    script: '“อันธพาลลืมตา… ชี้เป้าหมาย 2 คนที่อยากให้ตาย”',
+    act: [{ key: 'hoodlum', label: 'เป้าหมาย 2 คน', count: 2, tagPlayer: 'เป้าอันธพาล' }]
+  },
+
+  /* ───────────── ฝ่ายหมู่บ้าน ───────────── */
+  {
+    id: 'villager', th: 'ชาวบ้าน', en: 'Villager', team: 'village',
+    order: null, night: null,
+    tag: 'ไม่มีพลัง มีแค่หูกับการโหวต',
+    desc: 'ไม่มีพลังพิเศษใด ๆ อาวุธคือการฟัง จับพิรุธ และโหวต อย่าดูถูกชาวบ้าน เกมนี้ชนะกันด้วยการพูดมากกว่าพลัง'
+  },
+  {
+    id: 'seer', th: 'ผู้หยั่งรู้', en: 'Seer', team: 'village',
+    order: 10, night: 'every',
+    tag: 'ทุกคืนตรวจได้ 1 คนว่าเป็นหมาป่าไหม',
+    desc: 'ทุกคืนชี้ผู้เล่น 1 คน GM จะพยักหน้าหรือส่ายหน้าบอกว่าคนนั้นเป็นหมาป่าหรือไม่ อาวุธแรงที่สุดของหมู่บ้าน แต่ถ้าเปิดตัวเร็วเกินไปมักโดนกินคืนนั้นทันที ระวังไลแคนที่ตรวจแล้วขึ้นว่าเป็นหมาป่าทั้งที่เป็นชาวบ้าน',
+    script: '“ผู้หยั่งรู้ลืมตา… ชี้คนที่อยากตรวจคืนนี้”',
+    act: [{ key: 'seer', label: 'คนที่ตรวจ', reveal: p => seerRead(p) }]
+  },
+  {
+    id: 'apprenticeseer', th: 'ศิษย์ผู้หยั่งรู้', en: 'Apprentice Seer', team: 'village',
+    order: 11, night: 'every',
+    tag: 'รับช่วงต่อเมื่อผู้หยั่งรู้ตาย',
+    desc: 'เป็นชาวบ้านธรรมดาจนกว่าผู้หยั่งรู้จะตาย จากนั้นจะกลายเป็นผู้หยั่งรู้คนใหม่และตรวจได้คืนละคน',
+    script: '“ศิษย์ผู้หยั่งรู้ลืมตา… อาจารย์ตายแล้ว ตอนนี้เธอคือผู้หยั่งรู้ ชี้คนที่จะตรวจ”',
+    showIf: () => aliveOf('seer') === 0,
+    act: [{ key: 'seer2', label: 'คนที่ตรวจ', reveal: p => seerRead(p) }]
+  },
+  {
+    id: 'auraseer', th: 'ผู้อ่านออร่า', en: 'Aura Seer', team: 'village',
+    order: 12, night: 'every',
+    tag: 'ตรวจได้ว่าคนนั้นมีพลังพิเศษหรือเป็นชาวบ้านเปล่า',
+    desc: 'ทุกคืนชี้ผู้เล่น 1 คน GM บอกได้แค่ว่าคนนั้น “ถือการ์ดพิเศษ” หรือ “เป็นชาวบ้านธรรมดา” โดยไม่บอกว่าโรลอะไรและอยู่ทีมไหน',
+    script: '“ผู้อ่านออร่าลืมตา… ชี้คนที่อยากอ่านออร่า”',
+    act: [{ key: 'aura', label: 'คนที่อ่านออร่า', reveal: p => isRole(p, 'villager') ? { text: 'ชาวบ้านธรรมดา ไม่มีพลัง', yes: false } : { text: 'มีการ์ดพิเศษ', yes: true } }]
+  },
+  {
+    id: 'beholder', th: 'ผู้แลเห็น', en: 'Beholder', team: 'village',
+    order: 13, night: 'first',
+    tag: 'คืนแรกรู้ว่าใครคือผู้หยั่งรู้',
+    desc: 'คืนแรกได้เห็นว่าใครคือผู้หยั่งรู้ หลังจากนั้นเป็นชาวบ้านธรรมดา หน้าที่คือช่วยปกป้องผู้หยั่งรู้และยืนยันข้อมูลให้หมู่บ้านในจังหวะที่เหมาะสม',
+    script: '“ผู้แลเห็นลืมตา… ผู้หยั่งรู้ยกหัวแม่มือขึ้นให้เห็นหน้า”'
+  },
+  {
+    id: 'bodyguard', th: 'องครักษ์', en: 'Bodyguard', team: 'village',
+    order: 30, night: 'every',
+    tag: 'ปกป้องคนได้คืนละ 1 คน ห้ามซ้ำสองคืนติด',
+    desc: 'ทุกคืนเลือกผู้เล่น 1 คนเพื่อคุ้มกัน คนนั้นจะรอดจากการโจมตีของหมาป่าในคืนนั้น ห้ามเลือกคนเดิมสองคืนติดกัน และเลือกตัวเองได้',
+    script: '“องครักษ์ลืมตา… ชี้คนที่จะคุ้มกันคืนนี้”',
+    gmhint: 'แอปจะเตือนให้เองถ้าเลือกซ้ำคนเดิมกับเมื่อคืน',
+    act: [{ key: 'guard', label: 'คนที่คุ้มกัน' }]
+  },
+  {
+    id: 'priest', th: 'บาทหลวง', en: 'Priest', team: 'village',
+    order: 32, night: 'once',
+    tag: 'น้ำมนต์กันหมาป่าได้ 1 ครั้งทั้งเกม',
+    desc: 'ครั้งเดียวตลอดเกม บาทหลวงโยนน้ำมนต์ให้ผู้เล่น 1 คน คืนนั้นคนนั้นรอดจากหมาป่าแน่นอน (เลือกตัวเองไม่ได้) ใช้แล้วใช้อีกไม่ได้',
+    script: '“บาทหลวงลืมตา… จะใช้น้ำมนต์คืนนี้ไหม ถ้าใช้ให้ชี้คน”',
+    act: [{ key: 'priest', label: 'คนที่ได้น้ำมนต์', optional: true, once: true }]
+  },
+  {
+    id: 'witch', th: 'แม่มด', en: 'Witch', team: 'village',
+    order: 38, night: 'every',
+    tag: 'ยาชุบชีวิต 1 ขวด ยาพิษ 1 ขวด',
+    desc: 'มียาสองขวด ใช้ได้อย่างละครั้งเดียวทั้งเกม ยาชุบชีวิตช่วยคนที่หมาป่าเพิ่งกินคืนนั้นให้รอด ยาพิษฆ่าผู้เล่นคนไหนก็ได้ 1 คน แม่มดจะได้เห็นว่าคืนนี้หมาป่ากินใครก่อนตัดสินใจ',
+    script: '“แม่มดลืมตา… คืนนี้หมาป่ากินคนนี้ (ชี้ให้ดู) จะใช้ยาชุบชีวิตไหม แล้วจะใช้ยาพิษกับใครไหม”',
+    gmhint: 'ชี้ตัวเหยื่อให้แม่มดดูก่อนถามเสมอ',
+    act: [
+      { key: 'witchHeal', label: 'ใช้ยาชุบชีวิตกับ', optional: true, once: true },
+      { key: 'witchKill', label: 'ใช้ยาพิษกับ', optional: true, once: true }
+    ]
+  },
+  {
+    id: 'huntress', th: 'พรานสาว', en: 'Huntress', team: 'village',
+    order: 25, night: 'once', variant: true,
+    tag: 'ยิงคนตายกลางคืนได้ 1 ครั้งทั้งเกม',
+    desc: 'ครั้งเดียวตลอดเกม พรานสาวยิงผู้เล่น 1 คนให้ตายในตอนกลางคืน ใช้พลาดใส่ชาวบ้านก็คือหมู่บ้านเสียคนฟรี',
+    script: '“พรานสาวลืมตา… คืนนี้จะยิงใครไหม ถ้ายิงให้ชี้”',
+    act: [{ key: 'huntress', label: 'คนที่ถูกยิง', optional: true, once: true }]
+  },
+  {
+    id: 'cupid', th: 'คิวปิด', en: 'Cupid', team: 'village',
+    order: 5, night: 'first',
+    tag: 'คืนแรกจับคู่รัก 2 คน ตายพร้อมกัน',
+    desc: 'คืนแรกเลือกผู้เล่น 2 คนให้เป็นคู่รัก (เลือกตัวเองได้) ถ้าคนหนึ่งตาย อีกคนจะตรอมใจตายตามทันที ถ้าคู่รักมาจากคนละฝ่าย ทั้งคู่จะทิ้งทีมเดิมและชนะด้วยกันก็ต่อเมื่อเหลือแค่สองคนนี้เท่านั้น',
+    script: '“คิวปิดลืมตา… ชี้สองคนที่จะให้เป็นคู่รัก” จากนั้น “คู่รักลืมตามองหน้ากัน”',
+    gmhint: 'หลังคิวปิดหลับตา ให้แตะไหล่คู่รักทั้งสองแล้วให้ลืมตามองหน้ากันเงียบ ๆ',
+    act: [{ key: 'lovers', label: 'คู่รัก 2 คน', count: 2, tagPlayer: 'คู่รัก' }]
+  },
+  {
+    id: 'mason', th: 'เมสัน', en: 'Mason', team: 'village',
+    order: 18, night: 'first',
+    tag: 'สมาคมลับ รู้หน้ากันตั้งแต่คืนแรก',
+    desc: 'คืนแรกเมสันทุกคนลืมตาเห็นหน้ากัน จึงเชื่อใจกันได้ 100% ใช้เป็นฐานความจริงของหมู่บ้าน ต้องใส่ในเกมอย่างน้อย 2 ใบถึงจะมีความหมาย',
+    script: '“เมสันลืมตา… มองหน้ากันให้ครบ แล้วหลับตาลง”',
+    gmhint: 'ถ้าใส่เมสันใบเดียว คนนั้นจะลืมตาแล้วไม่เจอใครเลย'
+  },
+  {
+    id: 'mayor', th: 'นายกเทศมนตรี', en: 'Mayor', team: 'village',
+    order: null, night: null,
+    tag: 'คะแนนโหวตนับเป็น 2 เสียง',
+    desc: 'คะแนนโหวตของนายกฯ นับเป็นสองเสียง จะเปิดเผยตัวตอนไหนก็ได้ เปิดเร็วช่วยชี้นำหมู่บ้านแต่ก็กลายเป็นเป้าของหมาป่าทันที',
+    gmhint: 'ตอนนับโหวต ให้กดเพิ่มคะแนนของนายกฯ เป็น 2 เอง (ถ้าเปิดตัวแล้ว)'
+  },
+  {
+    id: 'prince', th: 'เจ้าชาย', en: 'Prince', team: 'village',
+    order: null, night: null,
+    tag: 'รอดจากการแขวนคอครั้งแรก',
+    desc: 'ครั้งแรกที่ถูกโหวตแขวนคอ ให้เปิดการ์ดเผยตัวว่าเป็นเจ้าชาย แล้วรอดชีวิต การแขวนคอวันนั้นเป็นโมฆะไม่มีใครตาย ครั้งต่อไปถ้าถูกโหวตอีกก็ตายตามปกติ',
+    ondeath: 'ถ้านี่คือครั้งแรกที่ถูกแขวนคอ เจ้าชายรอด เปิดการ์ดแล้วยกเลิกการประหาร'
+  },
+  {
+    id: 'cursed', th: 'ผู้ต้องคำสาป', en: 'Cursed', team: 'village',
+    order: null, night: null,
+    tag: 'ถูกหมาป่ากินแล้วกลายเป็นหมาป่า',
+    desc: 'เริ่มเกมเป็นชาวบ้านฝ่ายหมู่บ้าน (ตรวจแล้วขึ้นว่าไม่ใช่หมาป่า) แต่คืนไหนที่หมาป่าเลือกกิน จะไม่ตาย กลับกลายร่างเป็นหมาป่าและเข้าทีมหมาป่าทันทีในคืนนั้น',
+    gmhint: 'ตอนกลายร่าง ให้ผู้ต้องคำสาปลืมตาไปเจอฝูงหมาป่าเงียบ ๆ แอปจะเตือนให้'
+  },
+  {
+    id: 'lycan', th: 'ไลแคน', en: 'Lycan', team: 'village',
+    order: null, night: null,
+    tag: 'เป็นชาวบ้าน แต่ตรวจแล้วขึ้นว่าเป็นหมาป่า',
+    desc: 'อยู่ทีมหมู่บ้านและชนะกับหมู่บ้าน แต่ผู้หยั่งรู้ตรวจแล้วได้ผลว่า “เป็นหมาป่า” ใบนี้ทำให้ข้อมูลของผู้หยั่งรู้เชื่อไม่ได้ 100% และเป็นเหตุผลที่หมู่บ้านไม่ควรแขวนคอตามผลตรวจใบเดียว'
+  },
+  {
+    id: 'drunk', th: 'คนขี้เมา', en: 'Drunk', team: 'village',
+    order: 55, night: 'third',
+    tag: 'คืนที่สามถึงจะรู้ว่าตัวเองเป็นอะไร',
+    desc: 'เมาจนจำไม่ได้ว่าตัวเองเป็นอะไร สองคืนแรกเล่นไปแบบไม่รู้โรล พอคืนที่สาม GM จะแอบบอกโรลจริง (ตามค่ามาตรฐานคือชาวบ้านธรรมดา) ก่อนหน้านั้นถ้าตายก็นับเป็นชาวบ้าน',
+    script: '“คนขี้เมาลืมตา… สร่างเมาแล้ว นี่คือโรลจริงของเธอ”',
+    gmhint: 'ถ้าเล่นแบบกล่อง ให้แจกการ์ดใบที่สองคว่ำไว้ตั้งแต่ต้นเกม แล้วเปิดให้ดูคืนนี้'
+  },
+  {
+    id: 'diseased', th: 'ผู้ติดเชื้อ', en: 'Diseased', team: 'village',
+    order: null, night: null,
+    tag: 'ถูกกินแล้วหมาป่าป่วย กินไม่ได้คืนถัดไป',
+    desc: 'ถ้าหมาป่าเลือกกินผู้ติดเชื้อ เขาก็ตายตามปกติ แต่ฝูงหมาป่าจะติดโรคจนกินใครไม่ได้เลยในคืนถัดไป',
+    ondeath: 'ถ้าตายเพราะถูกหมาป่ากิน คืนถัดไปฝูงหมาป่ากินใครไม่ได้'
+  },
+  {
+    id: 'toughguy', th: 'ชายแกร่ง', en: 'Tough Guy', team: 'village',
+    order: null, night: null,
+    tag: 'ถูกกินแล้วยังอยู่ต่ออีกหนึ่งวัน',
+    desc: 'ถ้าถูกหมาป่ากิน จะไม่ตายทันที แต่จะตายตอนจบของวันถัดไป ได้พูดอีกหนึ่งวันเต็มเพื่อบอกหมู่บ้านว่ารู้อะไรมาบ้าง',
+    gmhint: 'เช้าวันถัดมา ประกาศว่า “มีคนถูกโจมตีแต่ยังไม่ตาย” แล้วให้ตายตอนจบวัน'
+  },
+  {
+    id: 'villageidiot', th: 'คนโง่ประจำหมู่บ้าน', en: 'Village Idiot', team: 'village',
+    order: null, night: null,
+    tag: 'ถูกแขวนแล้วรอด แต่โหวตไม่ได้อีกเลย',
+    desc: 'ถ้าถูกโหวตแขวนคอ ให้เปิดการ์ดแล้วรอดชีวิต หมู่บ้านรู้ทันทีว่าเขาไม่ใช่หมาป่า แต่ตั้งแต่นั้นเขาห้ามโหวตอีกตลอดเกม (ยังพูดได้)',
+    ondeath: 'ถ้าถูกแขวนคอ ให้รอด เปิดการ์ด แล้วห้ามโหวตอีกตลอดเกม'
+  },
+  {
+    id: 'oldhag', th: 'ยายแก่', en: 'Old Hag', team: 'village',
+    order: 34, night: 'every',
+    tag: 'ไล่คนออกจากวงได้คืนละ 1 คน',
+    desc: 'ทุกคืนชี้ผู้เล่น 1 คน คนนั้นต้องออกไปนั่งห่างวงตลอดวันถัดไป ห้ามพูดห้ามโหวต แล้วค่อยกลับเข้าวงตอนกลางคืนถัดไป ใช้ปิดปากคนที่น่าสงสัยหรือกันคนที่กำลังจะพูดมากเกินไป',
+    script: '“ยายแก่ลืมตา… ชี้คนที่จะไล่ออกจากหมู่บ้านในวันพรุ่งนี้”',
+    act: [{ key: 'hag', label: 'คนที่ถูกไล่', optional: true, tagPlayer: 'ถูกไล่ออกวันถัดไป' }]
+  },
+  {
+    id: 'spellcaster', th: 'ผู้สาปเสียง', en: 'Spellcaster', team: 'village',
+    order: 36, night: 'every',
+    tag: 'สาปให้พูดไม่ได้ 1 คนต่อคืน',
+    desc: 'ทุกคืนสาปผู้เล่น 1 คนให้พูดไม่ได้ตลอดวันถัดไป คนที่โดนสาปยังโหวตได้แต่ห้ามส่งเสียงหรือใช้ท่าทางสื่อสาร',
+    script: '“ผู้สาปเสียงลืมตา… ชี้คนที่จะสาปให้เงียบในวันพรุ่งนี้”',
+    act: [{ key: 'silence', label: 'คนที่ถูกสาปให้เงียบ', optional: true, tagPlayer: 'ถูกสาปให้เงียบ' }]
+  },
+  {
+    id: 'troublemaker', th: 'นักก่อกวน', en: 'Troublemaker', team: 'village',
+    order: 46, night: 'once',
+    tag: 'ทำให้วันถัดไปแขวนคอ 2 คน',
+    desc: 'ครั้งเดียวตลอดเกม ทำให้วันถัดไปหมู่บ้านต้องแขวนคอ 2 คนแทนที่จะเป็น 1 คน เป็นการเร่งเกมเมื่อหมู่บ้านเหลือคนน้อยและต้องเสี่ยง',
+    script: '“นักก่อกวนลืมตา… จะก่อกวนให้พรุ่งนี้แขวนคอสองคนไหม ถ้าใช่ให้พยักหน้า”',
+    act: [{ key: 'trouble', label: 'ก่อกวนคืนนี้ไหม', yesno: true, once: true }]
+  },
+  {
+    id: 'pacifist', th: 'ผู้รักสงบ', en: 'Pacifist', team: 'village',
+    order: null, night: null,
+    tag: 'ยกเลิกการแขวนคอได้ 1 วัน',
+    desc: 'ครั้งเดียวตลอดเกม เปิดเผยตัวกลางวันเพื่อยกเลิกการแขวนคอของวันนั้น วันนั้นจะไม่มีใครตายจากการโหวต',
+    gmhint: 'ผู้รักสงบประกาศเองตอนกลางวัน GM แค่ยืนยันแล้วข้ามการประหาร'
+  },
+  {
+    id: 'revealer', th: 'ผู้เปิดโปง', en: 'Revealer', team: 'village',
+    order: 40, night: 'every',
+    tag: 'ฆ่าหมาป่าได้ แต่ถ้าพลาดตัวเองตาย',
+    desc: 'ทุกคืนอาจชี้ผู้เล่น 1 คน ถ้าคนนั้นเป็นหมาป่า มันตายและเปิดการ์ดให้ทุกคนเห็น แต่ถ้าคนนั้นไม่ใช่หมาป่า ผู้เปิดโปงตายแทนและเปิดการ์ดของตัวเอง',
+    script: '“ผู้เปิดโปงลืมตา… คืนนี้จะเปิดโปงใครไหม ถ้าใช่ให้ชี้”',
+    act: [{ key: 'revealer', label: 'คนที่ถูกเปิดโปง', optional: true }]
+  },
+  {
+    id: 'doppelganger', th: 'ผู้ลอกร่าง', en: 'Doppelgänger', team: 'village',
+    order: 0, night: 'first',
+    tag: 'คืนแรกเลือกคน พอคนนั้นตายก็ได้โรลนั้น',
+    desc: 'คืนแรกเลือกผู้เล่น 1 คนแล้วแอบดูโรลของเขา เมื่อคนนั้นตายเมื่อไหร่ ผู้ลอกร่างจะกลายเป็นโรลนั้นทันทีและเข้าทีมตามโรลใหม่ ก่อนหน้านั้นเป็นชาวบ้านธรรมดา',
+    script: '“ผู้ลอกร่างลืมตา… ชี้คน 1 คนที่จะลอกร่าง”',
+    gmhint: 'เปิดการ์ดของเป้าหมายให้ผู้ลอกร่างดูเงียบ ๆ แล้วจดไว้ว่าใครลอกใคร',
+    act: [{ key: 'doppel', label: 'คนที่ลอกร่าง', tagPlayer: 'เป้าผู้ลอกร่าง' }]
+  },
+  {
+    id: 'madbomber', th: 'มือระเบิด', en: 'Mad Bomber', team: 'village',
+    order: null, night: null,
+    tag: 'ตายแล้วคนนั่งข้าง ๆ ตายตาม',
+    desc: 'เมื่อมือระเบิดตาย ไม่ว่าจะตายยังไง คนที่นั่งติดกันทั้งซ้ายและขวาจะระเบิดตายตามทันที เรียงลำดับผู้เล่นในแอปให้ตรงกับที่นั่งจริงเพื่อให้เตือนถูกคน',
+    ondeath: 'คนที่นั่งติดกันทั้งสองข้างตายตาม'
+  },
+  {
+    id: 'martyr', th: 'ผู้พลีชีพ', en: 'Martyr', team: 'village',
+    order: null, night: null, variant: true,
+    tag: 'ขอตายแทนคนที่กำลังจะถูกแขวน',
+    desc: 'ครั้งเดียวตลอดเกม ตอนกำลังจะมีการแขวนคอ ผู้พลีชีพอาจเปิดตัวขอตายแทนคนนั้น คนที่ถูกโหวตจะรอด และผู้พลีชีพตายแทน',
+    gmhint: 'ผู้พลีชีพประกาศเองก่อนประหาร แล้วให้ GM เปลี่ยนคนที่ตายในหน้าประหาร'
+  }
+];
+
+/* ───────── ชุดโรลสำเร็จรูป ───────── */
+const PRESETS = [
+  {
+    id: 'starter', name: 'มือใหม่', note: 'กฎน้อย เล่นเร็ว เหมาะกับวงที่เพิ่งเคยเล่น',
+    pick: n => {
+      const w = wolvesFor(n);
+      const r = { werewolf: w, seer: 1, bodyguard: 1 };
+      if (n >= 8) r.hunter = 1;
+      return fillVillagers(r, n);
+    }
+  },
+  {
+    id: 'classic', name: 'มาตรฐาน', note: 'ครบรสแบบที่วงส่วนใหญ่เล่นกัน',
+    pick: n => {
+      const w = wolvesFor(n);
+      const r = { werewolf: Math.max(1, w - 1), minion: w > 1 ? 1 : 0, seer: 1, bodyguard: 1, witch: 1, hunter: 1 };
+      if (n >= 10) r.lycan = 1;
+      if (n >= 12) r.apprenticeseer = 1;
+      return fillVillagers(r, n);
+    }
+  },
+  {
+    id: 'chaos', name: 'จัดเต็ม', note: 'โรลแปลก ๆ เพียบ เหมาะกับวงที่เล่นจนเบื่อสูตรเดิม',
+    pick: n => {
+      const w = wolvesFor(n);
+      const r = { werewolf: Math.max(1, w - 1), wolfcub: 1, sorceress: n >= 12 ? 1 : 0, seer: 1, witch: 1, bodyguard: 1, hunter: 1, cupid: 1, tanner: 1 };
+      if (n >= 11) r.oldhag = 1;
+      if (n >= 13) r.cursed = 1;
+      if (n >= 15) r.spellcaster = 1;
+      return fillVillagers(r, n);
+    }
+  }
+];
+
+function wolvesFor(n) { return Math.max(1, Math.round(n / 4.2)); }
+function fillVillagers(counts, n) {
+  Object.keys(counts).forEach(k => { if (!counts[k]) delete counts[k]; });
+  const used = Object.values(counts).reduce((a, b) => a + b, 0);
+  if (used < n) counts.villager = n - used;
+  return counts;
+}
+
+/* ════════════════ สถานะเกม ════════════════ */
+const SAVE_KEY = 'werewolf-gm-v1';
+const blank = () => ({
+  screen: 'setup',
+  players: [],          // {id, name, role, alive, tags[], out}
+  counts: {},           // roleId -> จำนวนใบ
+  night: 0,
+  day: 0,
+  step: 0,
+  actions: {},          // การกระทำของคืนปัจจุบัน
+  used: {},             // พลังที่ใช้ไปแล้วทั้งเกม (ครั้งเดียว)
+  memory: {},           // ข้อมูลข้ามคืน เช่น องครักษ์คืนก่อน
+  flags: {},            // wolvesDouble, wolvesSick, doubleLynch
+  pending: null,        // รายการตายที่รอยืนยัน
+  votes: {},
+  log: [],
+  winner: null,
+  dealIndex: 0
+});
+let s = load() || blank();
+let timer = { left: 0, on: false, id: null };
+let holdTimer = null;
+
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
+function load() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw);
+    return v && v.screen ? v : null;
+  } catch (e) { return null; }
+}
+
+/* ════════════════ ตัวช่วย ════════════════ */
+const $ = sel => document.querySelector(sel);
+const role = id => ROLES.find(r => r.id === id);
+const P = id => s.players.find(p => p.id === id);
+const alive = () => s.players.filter(p => p.alive);
+const isRole = (p, id) => p && p.role === id;
+const aliveOf = roleId => s.players.filter(p => p.alive && p.role === roleId).length;
+const countOf = roleId => s.counts[roleId] || 0;
+const totalCards = () => Object.values(s.counts).reduce((a, b) => a + b, 0);
+const esc = str => String(str).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const teamTh = t => t === 'wolf' ? 'ทีมหมาป่า' : t === 'village' ? 'ฝ่ายหมู่บ้าน' : 'ฝ่ายอิสระ';
+
+function isWolfNow(p) {
+  if (!p) return false;
+  if (p.tags && p.tags.includes('กลายเป็นหมาป่า')) return true;
+  const r = role(p.role);
+  return !!(r && r.isWolf);
+}
+function aliveWolves() { return s.players.filter(p => p.alive && isWolfNow(p)); }
+function seerRead(p) {
+  const wolfish = isWolfNow(p) || isRole(p, 'lycan');
+  return wolfish ? { text: 'เป็นหมาป่า', yes: true } : { text: 'ไม่ใช่หมาป่า', yes: false };
+}
+function logIt(text) {
+  const when = s.night > 0 && s.screen !== 'day' ? 'คืน ' + s.night : 'วัน ' + Math.max(1, s.day);
+  s.log.unshift({ when, text });
+}
+
+/* ════════════════ ขั้นตอนกลางคืน ════════════════ */
+function nightSteps() {
+  const steps = [{
+    id: '_open', title: 'ปิดไฟ เริ่มกลางคืน',
+    script: '“กลางคืนมาถึงแล้ว… ทุกคนหลับตา ก้มหน้าลง”',
+    hint: 'รอจนเงียบสนิทและทุกคนก้มหน้าจริง ๆ ก่อนเรียกโรลแรก'
+  }];
+
+  const wolfRoleIds = ROLES.filter(r => r.withWolves).map(r => r.id);
+  ROLES.filter(r => r.order !== null && r.order !== undefined)
+    .sort((a, b) => a.order - b.order)
+    .forEach(r => {
+      if (!countOf(r.id)) return;
+      if (r.night === 'first' && s.night > 1) return;
+      if (r.night === 'third' && s.night !== 3) return;
+      if (r.showIf && !r.showIf()) return;
+      if (r.night === 'once' && (r.act || []).every(a => s.used[a.key])) return;
+      if (r.id === 'witch' && s.used.witchHeal && s.used.witchKill) return;
+      // โรลที่ไม่มีใครถือหรือถือแล้วตายหมด ไม่ต้องปลุก (ยกเว้นฝูงหมาป่าที่นับรวมคนกลายร่าง)
+      if (r.id === 'werewolf') {
+        if (!aliveWolves().length) return;
+      } else if (aliveOf(r.id) === 0) return;
+      steps.push(buildStep(r, wolfRoleIds));
+    });
+
+  steps.push({
+    id: '_close', title: 'จบกลางคืน',
+    script: '“ทุกคนหลับตาให้สนิท… ฟ้าสางแล้ว หมู่บ้านลืมตาขึ้นพร้อมกัน”',
+    hint: 'กดสรุปกลางคืนเพื่อดูว่าคืนนี้ใครรอดใครไม่รอด'
+  });
+  return steps;
+}
+
+function buildStep(r, wolfRoleIds) {
+  const step = {
+    id: r.id, title: r.th, en: r.en, team: r.team,
+    script: r.script, hint: r.gmhint, desc: r.desc,
+    act: (r.act || []).map(a => Object.assign({}, a))
+  };
+  if (r.id === 'werewolf') {
+    const extra = wolfRoleIds.filter(id => countOf(id) && aliveOf(id)).map(id => role(id).th);
+    const turned = s.players.filter(p => p.alive && p.tags.includes('กลายเป็นหมาป่า')).map(p => p.name);
+    const bits = [];
+    if (extra.length) bits.push('ในฝูงคืนนี้มี: ' + extra.join(', '));
+    if (turned.length) bits.push('คนที่กลายร่างเป็นหมาป่าแล้ว: ' + turned.join(', '));
+    if (s.night === 1 && countOf('dreamwolf')) bits.push('คืนแรก หมาป่าฝันร้ายยังหลับ — ชี้ตัวมันให้ฝูงเห็น');
+    if (s.flags.wolvesDouble) bits.push('ลูกหมาป่าตาย คืนนี้ฝูงกินได้ 2 คน');
+    if (s.flags.wolvesSick) bits.push('ฝูงป่วยจากผู้ติดเชื้อ คืนนี้กินใครไม่ได้');
+    step.notes = bits;
+    if (s.flags.wolvesDouble) step.act = [
+      { key: 'wolfKill', label: 'เหยื่อคนที่ 1', optional: true },
+      { key: 'wolfKill2', label: 'เหยื่อคนที่ 2', optional: true }
+    ];
+    if (s.flags.wolvesSick) step.act = [];
+  }
+  if (r.id === 'bodyguard' && s.memory.guard) {
+    const prev = P(s.memory.guard);
+    if (prev) step.notes = ['เมื่อคืนคุ้มกัน ' + prev.name + ' — ห้ามเลือกคนเดิมซ้ำ'];
+  }
+  if (r.id === 'witch') {
+    const victims = [s.actions.wolfKill, s.actions.wolfKill2].filter(Boolean).map(id => (P(id) || {}).name).filter(Boolean);
+    step.notes = victims.length ? ['คืนนี้หมาป่ากิน: ' + victims.join(', ') + ' — ชี้ให้แม่มดดูก่อนถาม'] : ['คืนนี้หมาป่ายังไม่ได้กินใคร'];
+    if (s.used.witchHeal) step.act = step.act.filter(a => a.key !== 'witchHeal');
+    if (s.used.witchKill) step.act = step.act.filter(a => a.key !== 'witchKill');
+  }
+  if (r.id === 'cultleader') {
+    const inCult = s.players.filter(p => p.tags.includes('ลัทธิ')).map(p => p.name);
+    if (inCult.length) step.notes = ['ในลัทธิตอนนี้: ' + inCult.join(', ')];
+  }
+  return step;
+}
+
+/* ════════════════ สรุปผลกลางคืน ════════════════ */
+function computeNight() {
+  const a = s.actions;
+  const out = [];
+  const add = (id, dead, reason) => {
+    if (!id) return;
+    const found = out.find(x => x.id === id);
+    if (found) { if (dead) { found.dead = true; found.reason = found.reason + ' + ' + reason; } return; }
+    out.push({ id, dead, reason });
+  };
+
+  [a.wolfKill, a.wolfKill2].filter(Boolean).forEach(vid => {
+    const p = P(vid);
+    if (!p) return;
+    const shields = [];
+    if (a.guard === vid) shields.push('องครักษ์คุ้มกัน');
+    if (a.priest === vid) shields.push('น้ำมนต์ของบาทหลวง');
+    if (a.witchHeal === vid) shields.push('ยาชุบชีวิตของแม่มด');
+    if (isRole(p, 'cursed')) add(vid, false, 'ผู้ต้องคำสาป — ไม่ตาย แต่กลายร่างเป็นหมาป่า');
+    else if (shields.length) add(vid, false, 'หมาป่ากิน แต่รอดเพราะ' + shields.join(' และ '));
+    else if (isRole(p, 'toughguy')) add(vid, false, 'ชายแกร่งถูกกิน — ยังไม่ตาย จะตายตอนจบวันถัดไป');
+    else add(vid, true, 'ถูกหมาป่ากิน');
+  });
+
+  if (a.witchKill) add(a.witchKill, true, 'โดนยาพิษของแม่มด');
+  if (a.huntress) add(a.huntress, true, 'ถูกพรานสาวยิง');
+  if (a.revealer) {
+    const target = P(a.revealer);
+    const revealer = s.players.find(p => p.alive && p.role === 'revealer');
+    if (target && isWolfNow(target)) add(a.revealer, true, 'ถูกผู้เปิดโปงจับได้ว่าเป็นหมาป่า');
+    else if (revealer) add(revealer.id, true, 'ผู้เปิดโปงเดาพลาด เลยตายเอง');
+  }
+  return out;
+}
+
+function applyNight() {
+  const list = s.pending || [];
+  list.forEach(item => {
+    const p = P(item.id);
+    if (!p) return;
+    if (item.dead) killPlayer(p, item.reason);
+    else if (/กลายร่าง/.test(item.reason)) {
+      if (!p.tags.includes('กลายเป็นหมาป่า')) p.tags.push('กลายเป็นหมาป่า');
+      logIt(p.name + ' กลายร่างเป็นหมาป่า');
+    } else if (/ชายแกร่ง/.test(item.reason)) {
+      if (!p.tags.includes('บาดเจ็บสาหัส')) p.tags.push('บาดเจ็บสาหัส');
+    }
+  });
+
+  // จำค่าไว้ใช้คืนหน้า แล้วล้างสถานะรายคืน
+  s.memory.guard = s.actions.guard || null;
+  ['priest', 'witchHeal', 'witchKill', 'huntress', 'trouble'].forEach(k => { if (s.actions[k]) s.used[k] = true; });
+  if (s.actions.trouble) s.flags.doubleLynch = true;
+  s.players.forEach(p => { p.out = false; p.silenced = false; });
+  if (s.actions.hag) { const p = P(s.actions.hag); if (p) p.out = true; }
+  if (s.actions.silence) { const p = P(s.actions.silence); if (p) p.silenced = true; }
+  if (s.actions.lovers && Array.isArray(s.actions.lovers)) s.memory.lovers = s.actions.lovers.slice();
+  if (s.actions.hoodlum && Array.isArray(s.actions.hoodlum)) s.memory.hoodlum = s.actions.hoodlum.slice();
+  if (s.actions.doppel) s.memory.doppel = s.actions.doppel;
+
+  s.pending = null;
+  s.actions = {};
+  s.day = s.night;
+  s.screen = 'day';
+  s.votes = {};
+  timerStop();
+  checkWin();
+  save();
+}
+
+function killPlayer(p, reason) {
+  if (!p.alive) return;
+  p.alive = false;
+  p.deathReason = reason;
+  if (p.role === 'wolfcub') s.flags.doubleNext = true;
+  if (p.role === 'diseased' && /หมาป่า/.test(reason)) s.flags.sickNext = true;
+  logIt(p.name + ' (' + role(p.role).th + ') ตาย — ' + reason);
+}
+
+/* เข้าสู่คืนใหม่: ย้ายผลพวงที่ค้างไว้มาใช้จริงในคืนนี้ */
+function beginNight(n) {
+  s.night = n;
+  s.step = 0;
+  s.actions = {};
+  s.votes = {};
+  s.flags.wolvesDouble = !!s.flags.doubleNext;
+  s.flags.wolvesSick = !!s.flags.sickNext;
+  s.flags.doubleNext = false;
+  s.flags.sickNext = false;
+  s.screen = 'night';
+}
+
+/* เตือนความจำหลังมีคนตาย */
+function deathFollowUps(deadIds) {
+  const notes = [];
+  deadIds.forEach(id => {
+    const p = P(id);
+    if (!p) return;
+    const r = role(p.role);
+    if (r.id === 'hunter') notes.push({ who: p.name, text: 'นายพรานตาย — ให้ยิงผู้เล่นอีก 1 คนตายตามทันที' });
+    if (r.ondeath) notes.push({ who: p.name, text: r.th + ': ' + r.ondeath });
+    const lovers = s.memory.lovers || s.actions.lovers || [];
+    if (lovers.includes(id)) {
+      const other = P(lovers.find(x => x !== id));
+      if (other && other.alive) notes.push({ who: other.name, text: 'คู่รักตายแล้ว — ' + other.name + ' ตรอมใจตายตาม' });
+    }
+    if ((s.memory.doppel || s.actions.doppel) === id) {
+      const d = s.players.find(x => x.role === 'doppelganger' && x.alive);
+      if (d) notes.push({ who: d.name, text: 'ผู้ลอกร่างได้โรล “' + r.th + '” ของ ' + p.name + ' ไปใช้ต่อทันที' });
+    }
+    if (r.id === 'seer' && aliveOf('apprenticeseer') > 0) notes.push({ who: '—', text: 'ศิษย์ผู้หยั่งรู้รับช่วงต่อเป็นผู้หยั่งรู้คนใหม่ตั้งแต่คืนนี้' });
+    if (r.id === 'madbomber') {
+      const i = s.players.findIndex(x => x.id === id);
+      const left = s.players[(i - 1 + s.players.length) % s.players.length];
+      const right = s.players[(i + 1) % s.players.length];
+      notes.push({ who: '—', text: 'มือระเบิดตูม — ' + left.name + ' และ ' + right.name + ' ที่นั่งข้าง ๆ ตายตาม' });
+    }
+  });
+  const hood = s.memory.hoodlum || s.actions.hoodlum || [];
+  if (hood.length === 2 && hood.every(id => P(id) && !P(id).alive)) {
+    const h = s.players.find(p => p.role === 'hoodlum' && p.alive);
+    if (h) notes.push({ who: h.name, text: 'เป้าหมายของอันธพาลตายครบทั้งสองคนแล้ว — อันธพาลชนะถ้ารอดจนจบเกม' });
+  }
+  return notes;
+}
+
+/* ════════════════ เงื่อนไขชนะ ════════════════ */
+function checkWin() {
+  const living = alive();
+  const wolves = living.filter(isWolfNow);
+  const lovers = s.memory.lovers || [];
+  if (lovers.length === 2 && living.length === 2 && living.every(p => lovers.includes(p.id))) {
+    const a = P(lovers[0]), b = P(lovers[1]);
+    if (role(a.role).team !== role(b.role).team) return setWin('solo', 'คู่รักชนะ', a.name + ' กับ ' + b.name + ' เหลือรอดเป็นสองคนสุดท้ายด้วยกัน');
+  }
+  if (!wolves.length) return setWin('village', 'หมู่บ้านชนะ', 'หมาป่าถูกกำจัดหมดแล้ว ชาวบ้านนอนหลับสบายเสียที');
+  if (wolves.length >= living.length - wolves.length) return setWin('wolf', 'หมาป่าชนะ', 'หมาป่าเหลือ ' + wolves.length + ' ตัว จากคนเป็น ' + living.length + ' คน — มากพอจะกินได้ทุกคืนโดยไม่มีใครหยุดได้');
+  return null;
+}
+function setWin(team, who, why) {
+  s.winner = { team, who, why };
+  s.screen = 'over';
+  logIt(who);
+  save();
+  return s.winner;
+}
+
+/* ════════════════ นาฬิกาจับเวลา ════════════════ */
+function timerStart(sec) {
+  timerStop();
+  timer.left = sec; timer.on = true;
+  timer.id = setInterval(() => {
+    timer.left--;
+    if (timer.left <= 0) { timerStop(); beep(); }
+    const el = $('#clock');
+    if (el) { el.textContent = mmss(timer.left); el.classList.toggle('low', timer.left <= 30); }
+    else timerStop();
+  }, 1000);
+  render();
+}
+function timerStop() { if (timer.id) clearInterval(timer.id); timer.id = null; timer.on = false; }
+function mmss(n) { n = Math.max(0, n); return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); }
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = 440;
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.1);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 1.2);
+  } catch (e) {}
+}
+
+/* ════════════════ การวาดหน้าจอ ════════════════ */
+function render() {
+  const stage = $('#stage'), dock = $('#dock');
+  const sky = $('#sky');
+  sky.className = 'sky' + (s.screen === 'day' ? ' is-day' : s.screen === 'over' ? ' is-over' : '');
+  $('#phaseChip').textContent = phaseLabel();
+
+  const view = {
+    setup: viewSetup, roles: viewRoles, deal: viewDeal,
+    night: viewNight, summary: viewSummary, day: viewDay, over: viewOver
+  }[s.screen] || viewSetup;
+
+  const out = view();
+  stage.innerHTML = out.html;
+  dock.innerHTML = out.dock || '';
+  (out.wire || function () {})();
+  save();
+}
+
+function phaseLabel() {
+  if (s.screen === 'setup') return 'ตั้งค่า';
+  if (s.screen === 'roles') return 'เลือกโรล';
+  if (s.screen === 'deal') return 'แจกโรล';
+  if (s.screen === 'over') return 'จบเกม';
+  if (s.screen === 'day') return '☀ วันที่ ' + s.day;
+  return '☾ คืนที่ ' + s.night;
+}
+
+/* ───────── 1. ตั้งค่าผู้เล่น ───────── */
+function viewSetup() {
+  const names = s.players.map(p => p.name).join('\n');
+  return {
+    html: `
+      <div class="card">
+        <span class="eyebrow">ขั้นที่ 1</span>
+        <h2>ใครอยู่ในวงคืนนี้</h2>
+        <p class="lede">พิมพ์ชื่อผู้เล่นบรรทัดละหนึ่งชื่อ <b>เรียงตามที่นั่งจริง</b> เพราะบางโรท เช่น มือระเบิด ใช้ลำดับที่นั่งในการหาคนข้าง ๆ</p>
+        <label class="field">ชื่อผู้เล่น
+          <textarea id="namesBox" placeholder="ก้อง&#10;หมิว&#10;ตูน&#10;เบล&#10;ปอนด์&#10;นิว&#10;แพร">${esc(names)}</textarea>
+        </label>
+        <div class="chiprow">
+          <span class="chip">ตอนนี้ <b id="nCount">${s.players.length}</b> คน</span>
+          <span class="chip">เกมนี้เล่นสนุกตั้งแต่ <b>7</b> คนขึ้นไป</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>ยังไม่เคยเป็น GM มาก่อน?</h3>
+        <p class="lede">แอปนี้จะบอกทุกอย่างที่ต้องพูดเป็นคำ ๆ ตามลำดับ ปลุกโรลไหนก่อน พูดว่าอะไร กดเลือกเป้าหมายให้ แล้วสรุปให้เองว่าเช้านี้ใครตาย ถ้าลืมว่าโรลไหนทำอะไร กดรูปหนังสือมุมขวาบนได้ตลอดเวลา</p>
+      </div>`,
+    dock: `<button class="btn btn-primary" id="toRoles">ถัดไป · เลือกโรล</button>`,
+    wire() {
+      const box = $('#namesBox');
+      box.addEventListener('input', () => {
+        const list = box.value.split('\n').map(x => x.trim()).filter(Boolean);
+        $('#nCount').textContent = list.length;
+      });
+      $('#toRoles').onclick = () => {
+        const list = box.value.split('\n').map(x => x.trim()).filter(Boolean);
+        if (list.length < 4) { alert('ใส่ชื่อผู้เล่นอย่างน้อย 4 คนก่อนนะ'); return; }
+        s.players = list.map((name, i) => ({
+          id: 'p' + i + '-' + Math.random().toString(36).slice(2, 7),
+          name, role: null, alive: true, tags: [], out: false, silenced: false
+        }));
+        if (!totalCards()) s.counts = PRESETS[1].pick(list.length);
+        s.screen = 'roles';
+        render();
+      };
+    }
+  };
+}
+
+/* ───────── 2. เลือกโรล ───────── */
+function viewRoles() {
+  const n = s.players.length;
+  const total = totalCards();
+  const byTeam = { wolf: [], village: [], solo: [] };
+  ROLES.forEach(r => byTeam[r.team].push(r));
+
+  const wolfCards = ROLES.filter(r => r.isWolf).reduce((a, r) => a + countOf(r.id), 0);
+  const wolfTeam = ROLES.filter(r => r.team === 'wolf').reduce((a, r) => a + countOf(r.id), 0);
+  const soloTeam = ROLES.filter(r => r.team === 'solo').reduce((a, r) => a + countOf(r.id), 0);
+  const villageTeam = total - wolfTeam - soloTeam;
+  const rec = wolvesFor(n);
+
+  const warn = [];
+  if (total !== n) warn.push(total < n ? `ยังขาดการ์ดอีก ${n - total} ใบ` : `การ์ดเกินมา ${total - n} ใบ`);
+  if (!wolfCards) warn.push('ยังไม่มีหมาป่าสักตัว');
+  if (wolfCards && wolfCards >= n - wolfCards) warn.push('หมาป่าเยอะเกินไป เกมจะจบตั้งแต่คืนแรก');
+  if (countOf('mason') === 1) warn.push('เมสันใบเดียวจะลืมตาแล้วไม่เจอใครเลย ใส่อย่างน้อย 2 ใบ');
+  if (countOf('apprenticeseer') && !countOf('seer')) warn.push('มีศิษย์ผู้หยั่งรู้แต่ไม่มีผู้หยั่งรู้ให้สืบทอด');
+  if (countOf('beholder') && !countOf('seer')) warn.push('มีผู้แลเห็นแต่ไม่มีผู้หยั่งรู้ให้เห็น');
+  if (wolfCards && wolfCards !== rec) warn.push(`ผู้เล่น ${n} คน ปกติแนะนำหมาป่าราว ${rec} ตัว (ตอนนี้ ${wolfCards})`);
+
+  const section = (team, label, color) => `
+    <div class="teamhead"><span class="bar" style="background:${color}"></span><h3>${label}</h3>
+      <span class="spacer" style="flex:1"></span>
+      <span class="tiny muted">${team === 'wolf' ? wolfTeam : team === 'solo' ? soloTeam : villageTeam} ใบ</span></div>
+    <div class="card" style="gap:0;padding-block:4px">
+      ${byTeam[team].map(rowHtml).join('')}
+    </div>`;
+
+  return {
+    html: `
+      <div class="card">
+        <span class="eyebrow">ขั้นที่ 2</span>
+        <h2>จัดชุดการ์ดให้ ${n} คน</h2>
+        <div class="meter" aria-hidden="true">
+          <i style="width:${pct(villageTeam, total)}%;background:var(--sage)"></i>
+          <i style="width:${pct(wolfTeam, total)}%;background:var(--blood)"></i>
+          <i style="width:${pct(soloTeam, total)}%;background:var(--iris)"></i>
+        </div>
+        <div class="chiprow">
+          <span class="chip ${total === n ? 'lantern' : ''}">การ์ด <b>${total}</b> / ผู้เล่น <b>${n}</b></span>
+          <span class="chip village">หมู่บ้าน <b>${villageTeam}</b></span>
+          <span class="chip wolf">หมาป่า <b>${wolfTeam}</b></span>
+          ${soloTeam ? `<span class="chip solo">อิสระ <b>${soloTeam}</b></span>` : ''}
+        </div>
+        ${warn.length ? `<div class="row" style="border-color:rgba(226,160,63,.4);background:var(--lantern-dim)">
+          <div class="rmain"><div style="color:#f0c684;font-weight:600">ตรวจดูหน่อย</div>
+          <div class="rsub">${warn.map(w => '• ' + esc(w)).join('<br>')}</div></div></div>` : ''}
+        <div class="hr"></div>
+        <div class="tiny muted">ชุดสำเร็จรูป — กดแล้วทับของเดิมทั้งหมด</div>
+        <div class="split">
+          ${PRESETS.map(p => `<button class="btn btn-sm" data-preset="${p.id}">${p.name}</button>`).join('')}
+        </div>
+        <div class="tiny muted">${PRESETS.map(p => `<b>${p.name}</b> · ${p.note}`).join('<br>')}</div>
+      </div>
+      ${section('wolf', 'ทีมหมาป่า', 'var(--blood)')}
+      ${section('village', 'ฝ่ายหมู่บ้าน', 'var(--sage)')}
+      ${section('solo', 'ฝ่ายอิสระ', 'var(--iris)')}
+      <p class="tiny muted">ใบที่ติดป้าย “รุ่นอื่น” อาจไม่มีอยู่ในกล่อง Deluxe บางรุ่นที่พิมพ์ ถ้าไม่มีการ์ดจริงก็เขียนใส่กระดาษแทนได้</p>`,
+    dock: `<button class="btn btn-quiet" id="backSetup">ย้อน</button>
+           <button class="btn btn-primary" id="toDeal" ${total === n && wolfCards ? '' : 'disabled'}>สุ่มแจกโรล</button>`,
+    wire() {
+      document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
+        s.counts = PRESETS.find(p => p.id === b.dataset.preset).pick(s.players.length);
+        render();
+      });
+      document.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => {
+        const id = b.dataset.inc, d = Number(b.dataset.d);
+        s.counts[id] = Math.max(0, (s.counts[id] || 0) + d);
+        if (!s.counts[id]) delete s.counts[id];
+        render();
+      });
+      document.querySelectorAll('[data-info]').forEach(b => b.onclick = () => openCodex(b.dataset.info));
+      $('#backSetup').onclick = () => { s.screen = 'setup'; render(); };
+      $('#toDeal').onclick = () => { dealRoles(); };
+    }
+  };
+}
+function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
+function rowHtml(r) {
+  const c = countOf(r.id);
+  return `<div class="rolerow">
+    <div class="rinfo">
+      <div class="rname">${esc(r.th)} <span class="ren">${esc(r.en)}</span>
+        ${r.variant ? '<span class="chip tiny" style="padding:1px 7px;font-size:10.5px">รุ่นอื่น</span>' : ''}
+        <button class="btn btn-icon" data-info="${r.id}" style="padding:2px 6px;font-size:12px" title="อ่านรายละเอียด">ⓘ</button>
+      </div>
+      <div class="rtag">${esc(r.tag)}</div>
+    </div>
+    <div class="stepper">
+      <button data-inc="${r.id}" data-d="-1" aria-label="ลด ${esc(r.th)}">−</button>
+      <span class="n ${c ? '' : 'zero'}">${c}</span>
+      <button data-inc="${r.id}" data-d="1" aria-label="เพิ่ม ${esc(r.th)}">+</button>
+    </div>
+  </div>`;
+}
+
+/* ───────── 3. แจกโรล (ส่งเครื่องต่อกัน) ───────── */
+function dealRoles() {
+  const deck = [];
+  Object.entries(s.counts).forEach(([id, n]) => { for (let i = 0; i < n; i++) deck.push(id); });
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  s.players.forEach((p, i) => { p.role = deck[i]; p.alive = true; p.tags = []; });
+  s.dealIndex = 0;
+  s.screen = 'deal';
+  s.log = [];
+  logIt('แจกโรลให้ผู้เล่น ' + s.players.length + ' คน');
+  render();
+}
+
+function viewDeal() {
+  const i = s.dealIndex;
+  const done = i >= s.players.length;
+  if (done) {
+    return {
+      html: `<div class="card center">
+          <span class="eyebrow">ขั้นที่ 3</span>
+          <h2>ทุกคนรู้โรลของตัวเองแล้ว</h2>
+          <p class="lede">ก่อนเริ่มคืนแรก บอกวงว่า “ถ้าคืนนี้ฉันแตะไหล่ ให้ลืมตาเงียบ ๆ ห้ามส่งเสียง” แล้วเริ่มได้เลย</p>
+        </div>
+        ${playerBoard({ showRole: true, title: 'ตารางของ GM (คนอื่นห้ามดู)' })}`,
+      dock: `<button class="btn btn-quiet" id="reDeal">สุ่มใหม่</button>
+             <button class="btn btn-primary" id="startNight">เริ่มคืนแรก</button>`,
+      wire() {
+        $('#reDeal').onclick = () => { if (confirm('สุ่มโรลใหม่ทั้งหมด?')) dealRoles(); };
+        $('#startNight').onclick = () => { beginNight(1); render(); };
+      }
+    };
+  }
+  const p = s.players[i];
+  return {
+    html: `<div class="card">
+        <span class="eyebrow">แจกโรล ${i + 1} / ${s.players.length}</span>
+        <h2>ส่งเครื่องให้ ${esc(p.name)}</h2>
+        <p class="lede">คนอื่นอย่าแอบมอง ให้ ${esc(p.name)} กดค้างเองเพื่อดูโรล ปล่อยนิ้วเมื่อไหร่การ์ดจะปิดทันที</p>
+      </div>
+      <div id="revealSlot">
+        <button class="holdbtn" id="holdBtn">👆 กดค้างไว้เพื่อดูโรลของคุณ</button>
+      </div>`,
+    dock: `<button class="btn btn-quiet" id="dealBack" ${i ? '' : 'disabled'}>ย้อน</button>
+           <button class="btn btn-primary" id="dealNext">${i + 1 === s.players.length ? 'ดูแล้ว · ไปต่อ' : 'ดูแล้ว · คนถัดไป'}</button>`,
+    wire() {
+      const slot = $('#revealSlot');
+      const btn = $('#holdBtn');
+      const show = () => {
+        const r = role(p.role);
+        slot.innerHTML = `<div class="reveal">
+            <span class="eyebrow">${esc(p.name)}</span>
+            <div class="rolename" style="color:${teamColor(r.team)}">${esc(r.th)}</div>
+            <div class="roleen">${esc(r.en)} · ${teamTh(r.team)}</div>
+            <p style="font-size:14px;color:#cfd4dd;max-width:44ch">${esc(r.desc)}</p>
+          </div>`;
+      };
+      const hide = () => {
+        slot.innerHTML = `<button class="holdbtn" id="holdBtn">👆 กดค้างไว้เพื่อดูโรลของคุณ</button>`;
+        bind($('#holdBtn'));
+      };
+      function bind(b) {
+        if (!b) return;
+        b.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          b.classList.add('armed');
+          b.setPointerCapture && b.setPointerCapture(e.pointerId);
+          holdTimer = setTimeout(show, 220);
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
+          b.addEventListener(ev, () => { clearTimeout(holdTimer); b.classList.remove('armed'); }));
+      }
+      bind(btn);
+      slot.addEventListener('pointerup', () => { if (slot.querySelector('.reveal')) hide(); });
+      $('#dealNext').onclick = () => { s.dealIndex++; render(); };
+      $('#dealBack').onclick = () => { s.dealIndex = Math.max(0, s.dealIndex - 1); render(); };
+    }
+  };
+}
+function teamColor(t) { return t === 'wolf' ? 'var(--blood)' : t === 'village' ? 'var(--sage)' : 'var(--iris)'; }
+
+/* ───────── 4. กลางคืน ───────── */
+function viewNight() {
+  const steps = nightSteps();
+  s.step = Math.min(s.step, steps.length - 1);
+  const step = steps[s.step];
+  const last = s.step === steps.length - 1;
+
+  const acts = (step.act || []).map(a => actHtml(a)).join('');
+  const ready = (step.act || []).every(a => {
+    if (a.optional || a.yesno) return true;
+    const v = s.actions[a.key];
+    if (a.count) return Array.isArray(v) && v.length === a.count;
+    return !!v;
+  });
+
+  return {
+    html: `
+      <div class="trail" aria-hidden="true">${steps.map((x, i) =>
+        `<i class="${i < s.step ? 'done' : i === s.step ? 'now' : ''}"></i>`).join('')}</div>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="stepnum">ขั้น ${s.step + 1}/${steps.length}</span>
+          ${step.team ? `<span class="chip ${step.team}">${teamTh(step.team)}</span>` : ''}
+          <span style="flex:1"></span>
+          ${step.desc ? `<button class="btn btn-sm btn-quiet" data-info="${step.id}">โรลนี้ทำอะไร</button>` : ''}
+        </div>
+        <h2>${esc(step.title)}${step.en ? ` <span class="roleen">${esc(step.en)}</span>` : ''}</h2>
+        <div class="script">${esc(step.script)}</div>
+        ${step.hint ? `<div class="whisper"><b>GM</b><span>${esc(step.hint)}</span></div>` : ''}
+        ${(step.notes || []).map(n => `<div class="whisper"><b>!</b><span>${esc(n)}</span></div>`).join('')}
+        ${step.desc ? `<details><summary class="tiny muted" style="cursor:pointer">อ่านความสามารถเต็ม ๆ ของ${esc(step.title)}</summary>
+          <p class="tiny" style="color:#cfd4dd;margin-top:8px">${esc(step.desc)}</p></details>` : ''}
+      </div>
+      ${acts}`,
+    dock: `<button class="btn btn-quiet" id="nBack" ${s.step ? '' : 'disabled'}>ย้อน</button>
+           <button class="btn btn-primary" id="nNext" ${ready ? '' : 'disabled'}>${last ? 'สรุปกลางคืน' : 'ถัดไป'}</button>`,
+    wire() {
+      wireActions();
+      document.querySelectorAll('[data-info]').forEach(b => b.onclick = () => openCodex(b.dataset.info));
+      $('#nBack').onclick = () => { s.step--; render(); };
+      $('#nNext').onclick = () => {
+        if (last) { s.pending = computeNight(); s.screen = 'summary'; render(); }
+        else { s.step++; render(); }
+      };
+    }
+  };
+}
+
+function actHtml(a) {
+  if (a.yesno) {
+    const v = s.actions[a.key];
+    return `<div class="card"><h3>${esc(a.label)}</h3>
+      <div class="split">
+        <button class="btn ${v ? 'btn-primary' : ''}" data-yes="${a.key}">ใช้พลัง</button>
+        <button class="btn ${v === false ? 'btn-primary' : ''}" data-no="${a.key}">ข้ามคืนนี้</button>
+      </div></div>`;
+  }
+  const cur = s.actions[a.key];
+  const many = !!a.count;
+  const sel = many ? (cur || []) : (cur ? [cur] : []);
+  const revealed = !many && cur && a.reveal ? a.reveal(P(cur)) : null;
+  return `<div class="card">
+    <div style="display:flex;align-items:baseline;gap:8px">
+      <h3 style="flex:1">${esc(a.label)}${many ? ` <span class="tiny muted">(${sel.length}/${a.count})</span>` : ''}</h3>
+      ${a.optional ? `<button class="btn btn-sm btn-quiet" data-skip="${a.key}">ไม่ใช้คืนนี้</button>` : ''}
+    </div>
+    <div class="grid">${alive().map(p => `
+      <button class="pchip ${sel.includes(p.id) ? 'sel' : ''}" data-pick="${a.key}" data-id="${p.id}" data-count="${a.count || 1}">
+        <span class="pname">${esc(p.name)}</span>
+        <span class="pmeta">${p.tags.length ? esc(p.tags[0]) : (p.out ? 'ถูกไล่ออก' : '—')}</span>
+      </button>`).join('')}</div>
+    ${revealed ? `<div class="result ${revealed.yes ? 'yes' : 'no'}">พยักหน้า/ส่ายหน้าบอกเงียบ ๆ ว่า<span class="big">${esc(revealed.text)}</span></div>` : ''}
+    ${s.actions[a.key] === false ? `<div class="result">ข้ามคืนนี้</div>` : ''}
+  </div>`;
+}
+
+function wireActions() {
+  document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+    const key = b.dataset.pick, id = b.dataset.id, count = Number(b.dataset.count);
+    if (count > 1) {
+      const list = Array.isArray(s.actions[key]) ? s.actions[key].slice() : [];
+      const at = list.indexOf(id);
+      if (at >= 0) list.splice(at, 1);
+      else if (list.length < count) list.push(id);
+      else { list.shift(); list.push(id); }
+      s.actions[key] = list;
+    } else {
+      s.actions[key] = s.actions[key] === id ? null : id;
+    }
+    render();
+  });
+  document.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => { s.actions[b.dataset.skip] = false; render(); });
+  document.querySelectorAll('[data-yes]').forEach(b => b.onclick = () => { s.actions[b.dataset.yes] = true; render(); });
+  document.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { s.actions[b.dataset.no] = false; render(); });
+}
+
+/* ───────── 5. สรุปกลางคืน ───────── */
+function viewSummary() {
+  const list = s.pending || [];
+  const dead = list.filter(x => x.dead).map(x => x.id);
+  const notes = deathFollowUps(dead);
+  return {
+    html: `
+      <div class="card">
+        <span class="eyebrow">คืนที่ ${s.night} · สรุป</span>
+        <h2>เช้านี้หมู่บ้านเจออะไร</h2>
+        <p class="lede">แอปคำนวณจากที่กดไว้เมื่อคืน ถ้ามีอะไรไม่ตรงกับที่ตกลงกันในวง แตะเพื่อสลับเป็น “รอด” หรือ “ตาย” ได้เลย</p>
+        ${list.length ? list.map(x => {
+          const p = P(x.id);
+          return `<div class="row ${x.dead ? 'kill' : 'safe'}">
+            <div class="rmain"><b>${esc(p.name)}</b> <span class="tiny muted">${esc(role(p.role).th)}</span>
+              <div class="rsub">${esc(x.reason)}</div></div>
+            <button class="toggle ${x.dead ? 'on' : 'off'}" data-tog="${x.id}">${x.dead ? 'ตาย' : 'รอด'}</button>
+          </div>`;
+        }).join('') : `<div class="row safe"><div class="rmain"><b>คืนนี้ไม่มีใครตาย</b>
+            <div class="rsub">ประกาศกับวงได้เลยว่าเช้านี้ทุกคนยังอยู่ครบ</div></div></div>`}
+        <button class="btn btn-sm btn-quiet" id="addDeath">+ เพิ่มคนที่ตายเอง</button>
+      </div>
+      ${notes.length ? `<div class="card">
+        <h3>อย่าลืมจัดการต่อ</h3>
+        ${notes.map(n => `<div class="whisper"><b>→</b><span>${esc(n.text)}</span></div>`).join('')}
+        <p class="tiny muted">ถ้ามีใครต้องตายเพิ่มจากข้อพวกนี้ กดปุ่ม “เพิ่มคนที่ตายเอง” ด้านบน</p>
+      </div>` : ''}
+      <div class="card">
+        <h3>บทประกาศตอนเช้า</h3>
+        <div class="script">“ฟ้าสางแล้ว… ${list.filter(x => x.dead).length
+          ? 'เช้านี้หมู่บ้านพบร่างของ ' + list.filter(x => x.dead).map(x => esc(P(x.id).name)).join(' และ ') + ' ขอให้ทุกคนไว้อาลัย แล้วเริ่มคุยกันว่าใครคือหมาป่า'
+          : 'ไม่มีใครหายไปจากหมู่บ้านเลยแม้แต่คนเดียว น่าแปลกใจใช่ไหมล่ะ'}”</div>
+      </div>`,
+    dock: `<button class="btn btn-quiet" id="sBack">ย้อนไปแก้</button>
+           <button class="btn btn-primary" id="toDay">ประกาศแล้ว · เข้ากลางวัน</button>`,
+    wire() {
+      document.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => {
+        const item = s.pending.find(x => x.id === b.dataset.tog);
+        item.dead = !item.dead;
+        render();
+      });
+      $('#addDeath').onclick = () => pickPlayerSheet('ใครต้องตายเพิ่ม', alive().filter(p => !dead.includes(p.id)), pid => {
+        s.pending.push({ id: pid, dead: true, reason: 'GM สั่งให้ตาย (พลังจากโรลอื่น)' });
+        closeSheet(); render();
+      });
+      $('#sBack').onclick = () => { s.pending = null; s.screen = 'night'; render(); };
+      $('#toDay').onclick = () => { applyNight(); render(); };
+    }
+  };
+}
+
+/* ───────── 6. กลางวัน ───────── */
+function viewDay() {
+  const living = alive();
+  const votable = living.filter(p => !p.out && !p.tags.includes('ห้ามโหวต'));
+  const max = Math.max(0, ...Object.values(s.votes));
+  const outs = living.filter(p => p.out).map(p => p.name);
+  const silenced = living.filter(p => p.silenced).map(p => p.name);
+
+  return {
+    html: `
+      <div class="card">
+        <span class="eyebrow">วันที่ ${s.day}</span>
+        <h2>หมู่บ้านเปิดวงคุย</h2>
+        <div class="chiprow">
+          <span class="chip">เหลือ <b>${living.length}</b> คน</span>
+          <span class="chip wolf">หมาป่าซ่อนอยู่ <b>${aliveWolves().length}</b></span>
+          ${s.flags.doubleLynch ? `<span class="chip lantern">วันนี้แขวนคอ 2 คน</span>` : ''}
+        </div>
+        ${outs.length ? `<div class="whisper"><b>!</b><span>${esc(outs.join(', '))} ถูกยายแก่ไล่ออกจากวง ห้ามพูดห้ามโหวตวันนี้</span></div>` : ''}
+        ${silenced.length ? `<div class="whisper"><b>!</b><span>${esc(silenced.join(', '))} ถูกสาปให้เงียบ พูดไม่ได้แต่ยังโหวตได้</span></div>` : ''}
+        ${living.some(p => p.tags.includes('บาดเจ็บสาหัส')) ? `<div class="whisper"><b>!</b><span>ชายแกร่งที่ถูกโจมตีจะตายตอนจบวันนี้ อย่าลืมกดให้ตายก่อนเข้ากลางคืน</span></div>` : ''}
+      </div>
+
+      <div class="card">
+        <h3>จับเวลาคุย</h3>
+        <div class="clock ${timer.left <= 30 && timer.on ? 'low' : ''}" id="clock">${mmss(timer.left)}</div>
+        <div class="split">
+          <button class="btn btn-sm" data-t="180">3 นาที</button>
+          <button class="btn btn-sm" data-t="300">5 นาที</button>
+          <button class="btn btn-sm" data-t="480">8 นาที</button>
+          <button class="btn btn-sm btn-quiet" id="tStop">หยุด</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>นับคะแนนโหวต</h3>
+        <p class="tiny muted">แตะชื่อเพื่อเพิ่มหนึ่งคะแนน แตะค้างเพื่อลด ถ้านายกฯ เปิดตัวแล้วให้กดคะแนนของเขาสองครั้ง</p>
+        ${votable.map(p => {
+          const v = s.votes[p.id] || 0;
+          return `<div class="vote ${v && v === max ? 'lead' : ''}">
+            <button class="btn btn-sm btn-quiet" data-vote="${p.id}" style="flex:1;justify-content:flex-start">${esc(p.name)}</button>
+            <span class="vbar"><i style="width:${max ? v / max * 100 : 0}%"></i></span>
+            <span class="vn">${v}</span>
+          </div>`;
+        }).join('')}
+        <div class="split">
+          <button class="btn btn-sm btn-quiet" id="clearVotes">ล้างคะแนน</button>
+          <button class="btn btn-sm btn-danger" id="doLynch">ประหารคนที่ถูกโหวต</button>
+        </div>
+      </div>
+
+      ${playerBoard({ showRole: true, title: 'ตารางของ GM' })}
+
+      ${s.log.length ? `<div class="card"><h3>บันทึกเกม</h3><div class="log">
+        ${s.log.slice(0, 12).map(e => `<div class="entry"><span class="when">${esc(e.when)}</span><span>${esc(e.text)}</span></div>`).join('')}
+      </div></div>` : ''}`,
+    dock: `<button class="btn btn-quiet" id="skipLynch">วันนี้ไม่แขวนใคร</button>
+           <button class="btn btn-primary" id="toNight">เข้าสู่คืนที่ ${s.day + 1}</button>`,
+    wire() {
+      document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => timerStart(Number(b.dataset.t)));
+      $('#tStop').onclick = () => { timerStop(); render(); };
+      document.querySelectorAll('[data-vote]').forEach(b => {
+        let held = false;
+        b.addEventListener('pointerdown', () => { held = false; holdTimer = setTimeout(() => { held = true; bump(b.dataset.vote, -1); }, 450); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => clearTimeout(holdTimer)));
+        b.onclick = () => { if (!held) bump(b.dataset.vote, 1); };
+      });
+      $('#clearVotes').onclick = () => { s.votes = {}; render(); };
+      $('#doLynch').onclick = () => {
+        const top = Object.entries(s.votes).filter(([, v]) => v === max && v > 0).map(([id]) => id);
+        const list = top.length ? top.map(P) : votable;
+        pickPlayerSheet('ประหารใคร', list, id => { closeSheet(); lynch(id); });
+      };
+      $('#skipLynch').onclick = () => { logIt('วันนี้หมู่บ้านไม่แขวนคอใคร'); goNight(); };
+      $('#toNight').onclick = () => goNight();
+    }
+  };
+}
+function bump(id, d) { s.votes[id] = Math.max(0, (s.votes[id] || 0) + d); render(); }
+
+function lynch(id) {
+  const p = P(id);
+  if (!p) return;
+  const r = role(p.role);
+  if (r.id === 'prince' && !p.tags.includes('เปิดตัวแล้ว')) {
+    p.tags.push('เปิดตัวแล้ว');
+    logIt(p.name + ' เป็นเจ้าชาย รอดจากการแขวนคอครั้งแรก');
+    alert('เจ้าชาย! ' + p.name + ' เปิดการ์ดแล้วรอดชีวิต วันนี้ไม่มีใครถูกประหาร');
+    s.votes = {}; render(); return;
+  }
+  if (r.id === 'villageidiot') {
+    if (!p.tags.includes('ห้ามโหวต')) p.tags.push('ห้ามโหวต');
+    logIt(p.name + ' เป็นคนโง่ประจำหมู่บ้าน รอดแต่โหวตไม่ได้อีก');
+    alert('คนโง่ประจำหมู่บ้าน! ' + p.name + ' เปิดการ์ดแล้วรอด แต่ห้ามโหวตอีกตลอดเกม');
+    s.votes = {}; render(); return;
+  }
+  killPlayer(p, 'ถูกหมู่บ้านโหวตแขวนคอ');
+  s.votes = {};
+  if (r.id === 'tanner') { setWin('solo', 'ทันเนอร์ชนะ', p.name + ' เป็นทันเนอร์ และถูกหมู่บ้านแขวนคอสำเร็จตามที่ตั้งใจ'); render(); return; }
+  const notes = deathFollowUps([id]);
+  const extra = notes.length ? '\n\nอย่าลืม:\n' + notes.map(n => '• ' + n.text).join('\n') : '';
+  alert(p.name + ' คือ ' + r.th + ' (' + teamTh(r.team) + ')' + extra);
+  if (s.flags.doubleLynch) { s.flags.doubleLynch = false; alert('นักก่อกวนสั่งไว้ — วันนี้ยังต้องแขวนคออีก 1 คน'); }
+  checkWin();
+  render();
+}
+
+function goNight() {
+  s.players.filter(p => p.alive && p.tags.includes('บาดเจ็บสาหัส')).forEach(p => {
+    killPlayer(p, 'ชายแกร่งหมดแรงจากบาดแผลเมื่อคืน');
+    p.tags = p.tags.filter(t => t !== 'บาดเจ็บสาหัส');
+  });
+  if (checkWin()) { render(); return; }
+  beginNight(s.day + 1);
+  render();
+}
+
+/* ───────── 7. จบเกม ───────── */
+function viewOver() {
+  const w = s.winner || { team: 'village', who: 'จบเกม', why: '' };
+  return {
+    html: `
+      <div class="banner ${w.team}">
+        <span class="eyebrow">จบเกม</span>
+        <div class="who">${esc(w.who)}</div>
+        <p class="lede">${esc(w.why)}</p>
+      </div>
+      ${playerBoard({ showRole: true, title: 'เปิดไพ่ทั้งวง' })}
+      <div class="card"><h3>บันทึกเกม</h3><div class="log">
+        ${s.log.map(e => `<div class="entry"><span class="when">${esc(e.when)}</span><span>${esc(e.text)}</span></div>`).join('')}
+      </div></div>`,
+    dock: `<button class="btn btn-quiet" id="again">เล่นอีกรอบ (คนเดิม)</button>
+           <button class="btn btn-primary" id="brandNew">เริ่มเกมใหม่</button>`,
+    wire() {
+      $('#again').onclick = () => {
+        s.players.forEach(p => { p.alive = true; p.tags = []; p.out = false; p.silenced = false; delete p.deathReason; });
+        Object.assign(s, { night: 0, day: 0, step: 0, actions: {}, used: {}, memory: {}, flags: {}, pending: null, votes: {}, log: [], winner: null, screen: 'roles' });
+        render();
+      };
+      $('#brandNew').onclick = () => { if (confirm('ล้างทุกอย่างแล้วเริ่มใหม่?')) { s = blank(); render(); } };
+    }
+  };
+}
+
+/* ───────── ตารางผู้เล่นของ GM ───────── */
+function playerBoard(opt) {
+  const show = opt.showRole && !s.hideRoles;
+  return `<div class="card">
+    <div style="display:flex;align-items:center;gap:8px">
+      <h3 style="flex:1">${esc(opt.title)}</h3>
+      ${opt.showRole ? `<button class="btn btn-sm btn-quiet" id="hideRoles">${s.hideRoles ? 'แสดงโรล' : 'ซ่อนโรล'}</button>` : ''}
+    </div>
+    <div class="grid">
+      ${s.players.map(p => {
+        const r = role(p.role) || { th: '—', team: 'village' };
+        const wolfNow = isWolfNow(p);
+        return `<button class="pchip ${p.alive ? '' : 'dead'} ${show ? (wolfNow ? 'wolfrole' : r.team === 'solo' ? 'solorole' : 'villagerole') : ''}" data-player="${p.id}">
+          <span class="pname">${esc(p.name)}</span>
+          <span class="pmeta">${esc(show ? r.th : (p.alive ? 'ยังอยู่' : 'ตาย'))}</span>
+        </button>`;
+      }).join('')}
+    </div>
+    <p class="tiny muted">แตะชื่อเพื่อดูรายละเอียด แก้สถานะเป็น/ตาย หรืออ่านความสามารถ</p>
+  </div>`;
+}
+
+/* ───────── แผ่นซ้อน ───────── */
+function openSheet(title, html, wire) {
+  $('#sheetTitle').textContent = title;
+  $('#sheetBody').innerHTML = html;
+  $('#sheet').hidden = false;
+  if (wire) wire();
+}
+function closeSheet() { $('#sheet').hidden = true; }
+
+function openCodex(focusId) {
+  const cards = ROLES.map(r => `
+    <div class="rolecard ${r.team}" data-role="${r.id}">
+      <h4>${esc(r.th)} <span class="roleen">${esc(r.en)}</span>
+        ${r.variant ? '<span class="chip" style="font-size:10.5px;padding:1px 7px">รุ่นอื่น</span>' : ''}</h4>
+      <div class="chiprow">
+        <span class="chip ${r.team}">${teamTh(r.team)}</span>
+        <span class="chip">${r.order !== null && r.order !== undefined ? 'ตื่นกลางคืน' : 'ไม่ตื่นกลางคืน'}</span>
+        ${countOf(r.id) ? `<span class="chip lantern">อยู่ในเกมนี้ <b>${countOf(r.id)}</b></span>` : ''}
+      </div>
+      <p class="desc">${esc(r.desc)}</p>
+      ${r.script ? `<div class="whisper"><b>พูด</b><span>${esc(r.script)}</span></div>` : ''}
+      ${r.gmhint ? `<div class="whisper"><b>GM</b><span>${esc(r.gmhint)}</span></div>` : ''}
+    </div>`).join('');
+  openSheet('คู่มือโรล', `
+    <input type="text" id="codexSearch" placeholder="พิมพ์ชื่อโรลเพื่อค้นหา เช่น แม่มด, seer" />
+    <p class="tiny muted">${ROLES.length} โรล · เรียงตามทีม · ใบที่ติดป้าย “รุ่นอื่น” อาจไม่มีในกล่อง Deluxe บางรุ่น</p>
+    <div id="codexList" style="display:flex;flex-direction:column;gap:10px">${cards}</div>`, () => {
+    const input = $('#codexSearch');
+    input.addEventListener('input', () => {
+      const q = input.value.trim().toLowerCase();
+      document.querySelectorAll('#codexList .rolecard').forEach(el => {
+        const r = role(el.dataset.role);
+        const hit = !q || (r.th + r.en + r.tag + r.desc).toLowerCase().includes(q);
+        el.hidden = !hit;
+      });
+    });
+    if (focusId) {
+      const el = document.querySelector(`[data-role="${focusId}"]`);
+      if (el) { el.style.borderColor = 'var(--lantern)'; el.scrollIntoView({ block: 'center' }); }
+    }
+  });
+}
+
+function pickPlayerSheet(title, list, cb) {
+  openSheet(title, `<div class="grid">${list.map(p => `
+    <button class="pchip" data-pp="${p.id}"><span class="pname">${esc(p.name)}</span>
+      <span class="pmeta">${esc(role(p.role).th)}</span></button>`).join('')}</div>`, () => {
+    document.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => cb(b.dataset.pp));
+  });
+}
+
+function openPlayer(id) {
+  const p = P(id);
+  if (!p) return;
+  const r = role(p.role);
+  openSheet(p.name, `
+    <div class="rolecard ${r.team}">
+      <h4>${esc(r.th)} <span class="roleen">${esc(r.en)}</span></h4>
+      <div class="chiprow">
+        <span class="chip ${r.team}">${teamTh(r.team)}</span>
+        <span class="chip ${p.alive ? 'village' : 'wolf'}">${p.alive ? 'ยังมีชีวิต' : 'ตายแล้ว'}</span>
+        ${p.tags.map(t => `<span class="chip lantern">${esc(t)}</span>`).join('')}
+      </div>
+      <p class="desc">${esc(r.desc)}</p>
+      ${p.deathReason ? `<div class="whisper"><b>†</b><span>${esc(p.deathReason)}</span></div>` : ''}
+    </div>
+    <div class="split">
+      <button class="btn btn-sm" id="tglAlive">${p.alive ? 'ทำให้ตาย' : 'ชุบชีวิตกลับมา'}</button>
+      <button class="btn btn-sm btn-quiet" id="tglWolf">${isWolfNow(p) ? 'ยกเลิกสถานะหมาป่า' : 'ทำให้กลายเป็นหมาป่า'}</button>
+    </div>
+    <p class="tiny muted">ปุ่มพวกนี้มีไว้แก้เวลามีอะไรพลาด หรือเวลาโรลพิเศษทำให้สถานะเปลี่ยนนอกลำดับปกติ</p>`, () => {
+    $('#tglAlive').onclick = () => {
+      if (p.alive) killPlayer(p, 'GM ปรับสถานะเอง');
+      else { p.alive = true; delete p.deathReason; logIt(p.name + ' ถูกชุบชีวิตโดย GM'); }
+      closeSheet(); checkWin(); render();
+    };
+    $('#tglWolf').onclick = () => {
+      if (isWolfNow(p)) p.tags = p.tags.filter(t => t !== 'กลายเป็นหมาป่า');
+      else p.tags.push('กลายเป็นหมาป่า');
+      closeSheet(); checkWin(); render();
+    };
+  });
+}
+
+function openMenu() {
+  openSheet('เมนู', `
+    <div class="split" style="flex-direction:column">
+      <button class="btn" id="mCodex">📖 คู่มือโรลทั้งหมด</button>
+      <button class="btn" id="mRoles">🃏 กลับไปแก้ชุดการ์ด</button>
+      <button class="btn" id="mEnd">🏁 จบเกมนี้ทันที</button>
+      <button class="btn btn-danger" id="mReset">🗑 ล้างข้อมูลแล้วเริ่มใหม่</button>
+    </div>
+    <div class="hr"></div>
+    <h3>ลำดับปลุกคืนนี้</h3>
+    <ol class="tiny muted" style="margin:0;padding-left:18px;line-height:2">
+      ${nightSteps().filter(x => !x.id.startsWith('_')).map(x => `<li>${esc(x.title)}</li>`).join('') || '<li>ยังไม่ได้เริ่มเกม</li>'}
+    </ol>
+    <div class="hr"></div>
+    <p class="tiny muted">เกมจะถูกบันทึกไว้ในเครื่องนี้เองอัตโนมัติ ปิดหน้าเว็บแล้วเปิดใหม่ก็เล่นต่อจากเดิมได้</p>`, () => {
+    $('#mCodex').onclick = () => openCodex();
+    $('#mRoles').onclick = () => { closeSheet(); s.screen = 'roles'; render(); };
+    $('#mEnd').onclick = () => { closeSheet(); setWin('village', 'จบเกมโดย GM', 'GM สั่งจบเกมเอง เปิดไพ่ดูกันได้เลย'); render(); };
+    $('#mReset').onclick = () => { if (confirm('ล้างเกมทั้งหมดแล้วเริ่มใหม่?')) { s = blank(); closeSheet(); render(); } };
+  });
+}
+
+/* ───────── ต่อสาย ───────── */
+$('#codexBtn').onclick = () => openCodex();
+$('#menuBtn').onclick = () => openMenu();
+$('#sheetClose').onclick = closeSheet;
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-player]');
+  if (b) { openPlayer(b.dataset.player); return; }
+  if (e.target.id === 'hideRoles') { s.hideRoles = !s.hideRoles; render(); }
+});
+window.addEventListener('beforeunload', save);
+
+render();
+</script>
+</body>
+</html>
